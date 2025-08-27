@@ -116,14 +116,6 @@ export default function Login() {
           </CardFooter>
         </form>
 
-        <div className="p-6 pt-0">
-          <div className="text-xs text-muted-foreground text-center space-y-1">
-            <p>Usuários de teste:</p>
-            <p>Master: 000.000.000-00 | Senha: master123</p>
-            <p>Gerente: 111.111.111-11 | Senha: 123456</p>
-            <p>Colaborador: 222.222.222-22 | Senha: 123456</p>
-          </div>
-        </div>
       </Card>
     </div>
   )
