@@ -58,10 +58,20 @@ export default function PainelPublico() {
               </div>
             </div>
             
-            <Button onClick={contactWhatsApp} className="gap-2">
-              <MessageCircle className="w-4 h-4" />
-              Contato/Suporte
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button 
+                onClick={() => window.location.href = '/login'} 
+                variant="ghost" 
+                size="sm"
+                className="text-muted-foreground hover:text-foreground text-xs"
+              >
+                Acesso
+              </Button>
+              <Button onClick={contactWhatsApp} className="gap-2">
+                <MessageCircle className="w-4 h-4" />
+                Contato/Suporte
+              </Button>
+            </div>
           </div>
         </div>
       </header>
