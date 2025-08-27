@@ -27,15 +27,15 @@ import {
 } from "@/components/ui/sidebar"
 
 const navigationItems = [
-  { title: "Dashboard", url: "/", icon: Home },
-  { title: "Clientes", url: "/clientes", icon: Users },
-  { title: "Produtos", url: "/produtos", icon: Package },
-  { title: "Serviços", url: "/servicos", icon: Wrench },
-  { title: "Ordens de Serviço", url: "/ordens-servico", icon: FileText },
-  { title: "Gastos", url: "/gastos", icon: DollarSign },
-  { title: "Prestadores", url: "/prestadores", icon: UserCheck },
-  { title: "Empresa", url: "/empresa", icon: Building2 },
-  { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
+  { title: "Dashboard", url: "/", icon: Home, permission: null },
+  { title: "Clientes", url: "/clientes", icon: Users, permission: "view_clients" },
+  { title: "Produtos", url: "/produtos", icon: Package, permission: "view_products" },
+  { title: "Serviços", url: "/servicos", icon: Wrench, permission: "view_services" },
+  { title: "Ordens de Serviço", url: "/ordens-servico", icon: FileText, permission: "view_orders" },
+  { title: "Gastos", url: "/gastos", icon: DollarSign, permission: "view_all" },
+  { title: "Prestadores", url: "/prestadores", icon: UserCheck, permission: "view_all" },
+  { title: "Empresa", url: "/empresa", icon: Building2, permission: "*" },
+  { title: "Relatórios", url: "/relatorios", icon: BarChart3, permission: "view_reports" },
 ]
 
 export function AppSidebar() {
@@ -43,14 +43,22 @@ export function AppSidebar() {
   const location = useLocation()
   const currentPath = location.pathname
   const collapsed = state === "collapsed"
-  const { user } = useAuth()
+  const { user, hasPermission } = useAuth()
 
   const isActive = (path: string) => currentPath === path
   
   const getNavCls = ({ isActive }: { isActive: boolean }) =>
     isActive 
-      ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium shadow-sm" 
-      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
+      ? "bg-primary text-primary-foreground font-medium shadow-sm" 
+      : "text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+
+  const getVisibleItems = () => {
+    return navigationItems.filter(item => {
+      if (!item.permission) return true
+      if (item.permission === "*") return user?.role === 'master'
+      return hasPermission(item.permission)
+    })
+  }
 
   return (
     <Sidebar
@@ -64,21 +72,21 @@ export function AppSidebar() {
             </div>
             {!collapsed && (
               <div>
-                <h2 className="font-semibold text-sm text-sidebar-foreground">Sistema de Gestão</h2>
-                <p className="text-xs text-sidebar-foreground/70">Empresarial</p>
+                <h2 className="font-semibold text-sm text-foreground">Sistema de Gestão</h2>
+                <p className="text-xs text-muted-foreground">Empresarial</p>
               </div>
             )}
           </div>
         </div>
 
         <SidebarGroup>
-          <SidebarGroupLabel className={`text-sidebar-foreground/70 ${collapsed ? "sr-only" : ""}`}>
+          <SidebarGroupLabel className={`text-muted-foreground ${collapsed ? "sr-only" : ""}`}>
             Navegação
           </SidebarGroupLabel>
 
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
-              {navigationItems.map((item) => (
+              {getVisibleItems().map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild size="lg">
                     <NavLink 
@@ -102,8 +110,8 @@ export function AppSidebar() {
                       className={getNavCls}
                       title={collapsed ? "Painel Master" : undefined}
                     >
-                      <Crown className="w-5 h-5 flex-shrink-0 text-primary" />
-                      {!collapsed && <span className="ml-3 text-primary font-medium">Painel Master</span>}
+                      <Crown className="w-5 h-5 flex-shrink-0" />
+                      {!collapsed && <span className="ml-3 font-medium">Painel Master</span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
