@@ -1,7 +1,7 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "./AppSidebar"
 import { ThemeToggle } from "./ThemeToggle"
-import { Bell, Search, LogOut, Crown } from "lucide-react"
+import { Bell, Search, LogOut, Crown, Globe } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/AuthContext"
@@ -63,6 +63,16 @@ export function AppLayout({ children }: AppLayoutProps) {
                   <div className="text-xs text-muted-foreground">{user?.role}</div>
                 </div>
               </div>
+              
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => window.open('/publico', '_blank')}
+                className="gap-2"
+              >
+                <Globe className="w-4 h-4" />
+                <span className="hidden sm:inline">Pesquisa Pública</span>
+              </Button>
               
               <Button variant="ghost" size="icon" onClick={logout}>
                 <LogOut className="w-4 h-4" />
