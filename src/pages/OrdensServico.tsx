@@ -1,44 +1,63 @@
 import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Eye, Edit, ExternalLink } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
+import { Plus, Search, Eye, Edit, ExternalLink, FileText, CheckCircle } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { useAuth } from "@/contexts/AuthContext"
 
 export default function OrdensServico() {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("todos")
+  const [selectedOS, setSelectedOS] = useState<any>(null)
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const { hasPermission } = useAuth()
   
   const [ordens] = useState([
     { 
       id: 1, 
       cliente: "João Silva", 
       status: "Em Andamento", 
+      statusServico: "Executando",
+      statusPagamento: "Pendente",
       data_abertura: "2024-01-15", 
       total: 1250.00,
       tipo: "mista",
-      observacoes: "Notebook com problema na tela"
+      observacoes: "Notebook com problema na tela",
+      defeitos: "Tela com listras verticais, não liga direito",
+      resolucao: "Substituído cabo flat da tela e testado funcionamento"
     },
     { 
       id: 2, 
       cliente: "Maria Santos", 
       status: "Finalizada", 
+      statusServico: "Concluído",
+      statusPagamento: "Pago",
       data_abertura: "2024-01-10", 
       data_fechamento: "2024-01-14",
       total: 890.00,
       tipo: "servico",
-      observacoes: "Manutenção preventiva"
+      observacoes: "Manutenção preventiva",
+      defeitos: "Lentidão geral do sistema, muito aquecimento",
+      resolucao: "Limpeza completa, troca pasta térmica, otimização do sistema"
     },
     { 
       id: 3, 
       cliente: "Pedro Lima", 
       status: "Em Andamento", 
+      statusServico: "Aguardando Peça",
+      statusPagamento: "Pendente",
       data_abertura: "2024-01-13", 
       total: 2100.00,
       tipo: "venda",
-      observacoes: "Venda de notebook novo"
+      observacoes: "Venda de notebook novo",
+      defeitos: "Sem defeitos - produto novo",
+      resolucao: "Aguardando chegada do produto"
     }
   ])
 
@@ -58,6 +77,25 @@ export default function OrdensServico() {
     return <Badge variant={variants[status as keyof typeof variants] || "default"}>{status}</Badge>
   }
 
+  const getStatusServicoBadge = (status: string) => {
+    const variants = {
+      "Executando": "default",
+      "Concluído": "secondary",
+      "Aguardando Peça": "outline",
+      "Pausado": "destructive"
+    } as const
+    return <Badge variant={variants[status as keyof typeof variants] || "outline"}>{status}</Badge>
+  }
+
+  const getStatusPagamentoBadge = (status: string) => {
+    const variants = {
+      "Pago": "secondary",
+      "Pendente": "outline", 
+      "Atrasado": "destructive"
+    } as const
+    return <Badge variant={variants[status as keyof typeof variants] || "outline"}>{status}</Badge>
+  }
+
   const getTipoBadge = (tipo: string) => {
     const variants = {
       "servico": "outline",
@@ -70,6 +108,16 @@ export default function OrdensServico() {
       "mista": "Mista"
     } as const
     return <Badge variant={variants[tipo as keyof typeof variants]}>{labels[tipo as keyof typeof labels]}</Badge>
+  }
+
+  const updateStatusServico = (id: number, novoStatus: string) => {
+    // In real app, would call API
+    console.log(`Updating OS ${id} service status to: ${novoStatus}`)
+  }
+
+  const viewOSDetails = (os: any) => {
+    setSelectedOS(os)
+    setIsDialogOpen(true)
   }
 
   return (
@@ -149,7 +197,9 @@ export default function OrdensServico() {
                 <TableHead>OS</TableHead>
                 <TableHead>Cliente</TableHead>
                 <TableHead>Tipo</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>Status Geral</TableHead>
+                <TableHead>Status Serviço</TableHead>
+                <TableHead>Status Pagamento</TableHead>
                 <TableHead>Data Abertura</TableHead>
                 <TableHead>Total</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
@@ -167,17 +217,52 @@ export default function OrdensServico() {
                       <div className="text-sm text-muted-foreground truncate max-w-32">
                         {ordem.observacoes}
                       </div>
+                      {ordem.defeitos && (
+                        <div className="text-xs text-destructive/70 mt-1">
+                          Defeito: {ordem.defeitos.substring(0, 30)}...
+                        </div>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>{getTipoBadge(ordem.tipo)}</TableCell>
                   <TableCell>{getStatusBadge(ordem.status)}</TableCell>
+                  <TableCell>{getStatusServicoBadge(ordem.statusServico)}</TableCell>
+                  <TableCell>{getStatusPagamentoBadge(ordem.statusPagamento)}</TableCell>
                   <TableCell>{new Date(ordem.data_abertura).toLocaleDateString('pt-BR')}</TableCell>
                   <TableCell>R$ {ordem.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon"><Eye className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon"><Edit className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon"><ExternalLink className="w-4 h-4" /></Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={() => viewOSDetails(ordem)}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                      {hasPermission('edit_orders') && (
+                        <Button variant="ghost" size="icon">
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                      )}
+                      {hasPermission('update_order_status') && (
+                        <Select 
+                          value={ordem.statusServico} 
+                          onValueChange={(value) => updateStatusServico(ordem.id, value)}
+                        >
+                          <SelectTrigger className="w-auto h-8 text-xs">
+                            <CheckCircle className="w-3 h-3 mr-1" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Executando">Executando</SelectItem>
+                            <SelectItem value="Concluído">Concluído</SelectItem>
+                            <SelectItem value="Aguardando Peça">Aguardando Peça</SelectItem>
+                            <SelectItem value="Pausado">Pausado</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                      <Button variant="ghost" size="icon">
+                        <ExternalLink className="w-4 h-4" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -186,6 +271,152 @@ export default function OrdensServico() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* OS Details Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Detalhes da OS #{selectedOS?.id?.toString().padStart(4, '0')}</DialogTitle>
+            <DialogDescription>
+              Informações completas da ordem de serviço
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedOS && (
+            <div className="space-y-6">
+              {/* Cliente e Status */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Informações do Cliente</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <p><span className="font-medium">Nome:</span> {selectedOS.cliente}</p>
+                      <p><span className="font-medium">Data Abertura:</span> {new Date(selectedOS.data_abertura).toLocaleDateString('pt-BR')}</p>
+                      {selectedOS.data_fechamento && (
+                        <p><span className="font-medium">Data Fechamento:</span> {new Date(selectedOS.data_fechamento).toLocaleDateString('pt-BR')}</p>
+                      )}
+                      <p><span className="font-medium">Valor Total:</span> R$ {selectedOS.total?.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Status Atual</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">Geral:</span>
+                        {getStatusBadge(selectedOS.status)}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">Serviço:</span>
+                        {getStatusServicoBadge(selectedOS.statusServico)}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">Pagamento:</span>
+                        {getStatusPagamentoBadge(selectedOS.statusPagamento)}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">Tipo:</span>
+                        {getTipoBadge(selectedOS.tipo)}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Defeitos e Resolução */}
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <FileText className="w-5 h-5" />
+                      Descrição dos Defeitos
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-destructive/10 p-4 rounded-md">
+                      <p className="text-sm">{selectedOS.defeitos || 'Não informado'}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {selectedOS.resolucao && (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <CheckCircle className="w-5 h-5 text-success" />
+                        Resolução Aplicada
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="bg-success/10 p-4 rounded-md">
+                        <p className="text-sm">{selectedOS.resolucao}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Observações Gerais</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-muted/50 p-4 rounded-md">
+                      <p className="text-sm">{selectedOS.observacoes || 'Nenhuma observação'}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Actions for Colaborador */}
+              {hasPermission('update_order_status') && (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">Ações do Colaborador</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="status-servico">Atualizar Status do Serviço</Label>
+                        <Select value={selectedOS.statusServico} onValueChange={(value) => updateStatusServico(selectedOS.id, value)}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Executando">Executando</SelectItem>
+                            <SelectItem value="Concluído">Concluído</SelectItem>
+                            <SelectItem value="Aguardando Peça">Aguardando Peça</SelectItem>
+                            <SelectItem value="Pausado">Pausado</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="resolucao">Atualizar Resolução</Label>
+                      <Textarea 
+                        id="resolucao"
+                        placeholder="Descreva o que foi feito para resolver o problema..."
+                        value={selectedOS.resolucao || ''}
+                        rows={3}
+                      />
+                    </div>
+                    
+                    <Button className="w-full">
+                      Salvar Alterações
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

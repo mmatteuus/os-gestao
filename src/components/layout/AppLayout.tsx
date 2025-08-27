@@ -1,15 +1,22 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "./AppSidebar"
 import { ThemeToggle } from "./ThemeToggle"
-import { Bell, Search } from "lucide-react"
+import { Bell, Search, LogOut, Crown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useAuth } from "@/contexts/AuthContext"
+import { MasterPanel } from "@/components/master/MasterPanel"
+import { Badge } from "@/components/ui/badge"
+import { useLocation } from "react-router-dom"
 
 interface AppLayoutProps {
   children: React.ReactNode
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
+  const { user, logout } = useAuth()
+  const location = useLocation()
+  const currentPath = location.pathname
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
@@ -31,6 +38,13 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
             
             <div className="flex items-center gap-3">
+              {user?.role === 'master' && (
+                <Badge variant="outline" className="gap-1">
+                  <Crown className="w-3 h-3" />
+                  Master
+                </Badge>
+              )}
+              
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="w-4 h-4" />
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-destructive rounded-full"></span>
@@ -38,15 +52,31 @@ export function AppLayout({ children }: AppLayoutProps) {
               
               <ThemeToggle />
               
-              <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center">
-                <span className="text-xs font-medium text-white">MF</span>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center">
+                  <span className="text-xs font-medium text-white">
+                    {user?.name?.substring(0, 2).toUpperCase() || 'MF'}
+                  </span>
+                </div>
+                <div className="hidden md:block text-sm">
+                  <div className="font-medium">{user?.name}</div>
+                  <div className="text-xs text-muted-foreground">{user?.role}</div>
+                </div>
               </div>
+              
+              <Button variant="ghost" size="icon" onClick={logout}>
+                <LogOut className="w-4 h-4" />
+              </Button>
             </div>
           </header>
 
           {/* Main Content */}
           <main className="flex-1 p-6 overflow-auto">
-            {children}
+            {user?.role === 'master' && currentPath === '/master' ? (
+              <MasterPanel />
+            ) : (
+              children
+            )}
           </main>
 
           {/* Footer */}
