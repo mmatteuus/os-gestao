@@ -73,14 +73,14 @@ export function AppSidebar() {
             {!collapsed && (
               <div>
                 <h2 className="font-semibold text-sm text-foreground">Sistema de Gestão</h2>
-                <p className="text-xs text-muted-foreground">Empresarial</p>
+                <p className="text-xs text-slate-900">Empresarial</p>
               </div>
             )}
           </div>
         </div>
 
         <SidebarGroup>
-          <SidebarGroupLabel className={`text-muted-foreground ${collapsed ? "sr-only" : ""}`}>
+          <SidebarGroupLabel className={`text-slate-900 ${collapsed ? "sr-only" : ""}`}>
             Navegação
           </SidebarGroupLabel>
 
