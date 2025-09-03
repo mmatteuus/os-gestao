@@ -23,11 +23,11 @@ import {
 interface LandingConfig {
   id: string
   section: string
-  config: any
+  config: Record<string, unknown>
 }
 
 export default function LandingPage() {
-  const [configs, setConfigs] = useState<Record<string, any>>({})
+  const [configs, setConfigs] = useState<Record<string, unknown>>({})
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

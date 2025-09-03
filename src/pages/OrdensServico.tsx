@@ -11,14 +11,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { useAuth } from "@/contexts/AuthContext"
 
+interface OrdemServico {
+  id: number
+  cliente: string
+  status: string
+  statusServico: string
+  statusPagamento: string
+  data_abertura: string
+  data_fechamento?: string
+  total: number
+  tipo: string
+  observacoes: string
+  defeitos: string
+  resolucao: string
+}
+
 export default function OrdensServico() {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("todos")
-  const [selectedOS, setSelectedOS] = useState<any>(null)
+  const [selectedOS, setSelectedOS] = useState<OrdemServico | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const { hasPermission } = useAuth()
   
-  const [ordens] = useState([
+  const [ordens] = useState<OrdemServico[]>([
     { 
       id: 1, 
       cliente: "João Silva", 
@@ -115,7 +130,7 @@ export default function OrdensServico() {
     console.log(`Updating OS ${id} service status to: ${novoStatus}`)
   }
 
-  const viewOSDetails = (os: any) => {
+  const viewOSDetails = (os: OrdemServico) => {
     setSelectedOS(os)
     setIsDialogOpen(true)
   }
