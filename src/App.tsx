@@ -21,6 +21,7 @@ import Relatorios from "./pages/Relatorios";
 import NotFound from "./pages/NotFound";
 import PainelPublico from "./pages/PainelPublico";
 import Login from "./pages/Login";
+import LandingPage from "./pages/LandingPage";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               {/* Public Routes */}
+              <Route path="/landing" element={<LandingPage />} />
               <Route path="/publico" element={<PainelPublico />} />
               <Route path="/login" element={<Login />} />
               

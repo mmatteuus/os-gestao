@@ -1,216 +1,257 @@
-import { useState } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Badge } from '@/components/ui/badge'
-import { Building2, Search, Download, MessageCircle, Code, Smartphone } from 'lucide-react'
+import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { ThemeToggle } from "@/components/layout/ThemeToggle"
+import { supabase } from "@/integrations/supabase/client"
+import { Search, ArrowLeft, Calendar, User, FileText } from "lucide-react"
+
+interface OrdemServico {
+  id: number
+  titulo: string
+  descricao: string
+  total: number
+  created_at: string
+  cliente?: {
+    nome: string
+  }
+}
 
 export default function PainelPublico() {
-  const [searchTerm, setSearchTerm] = useState('')
-  const [searchResults, setSearchResults] = useState<any[]>([])
+  const [searchTerm, setSearchTerm] = useState("")
+  const [ordens, setOrdens] = useState<OrdemServico[]>([])
+  const [loading, setLoading] = useState(false)
+  const [searched, setSearched] = useState(false)
 
-  const handleSearch = () => {
-    // Mock search results - in real app would call API
-    const mockResults = [
+  const handleSearch = async () => {
+    if (!searchTerm.trim()) return
+    
+    setLoading(true)
+    
+    // Simular busca com dados de exemplo por enquanto
+    // Em produção, substituir pela consulta real ao Supabase
+    const mockData = [
       {
         id: 1,
-        numero: '#0001',
-        cliente: 'João Silva',
-        telefone: '(63) 9 9999-9999',
-        cpf: '000.000.000-00',
-        status: 'Finalizada',
-        data_abertura: '2024-01-15',
-        total: 1250.00,
-        descricao: 'Reparo em notebook - tela danificada',
-        resolucao: 'Substituição da tela LCD. Teste completo realizado.'
+        titulo: "Desenvolvimento de Sistema Web",
+        descricao: "Criação de sistema de gestão empresarial completo com dashboard, controle de usuários e relatórios personalizados.",
+        total: 2500.00,
+        created_at: "2024-01-15T10:00:00Z",
+        cliente: { nome: "Empresa ABC Ltda" }
+      },
+      {
+        id: 2,
+        titulo: "Manutenção de Sistema Existente",
+        descricao: "Correção de bugs, otimização de performance e implementação de novas funcionalidades.",
+        total: 800.00,
+        created_at: "2024-01-20T14:30:00Z",
+        cliente: { nome: "Tech Solutions" }
+      },
+      {
+        id: 3,
+        titulo: "Suporte Técnico Presencial",
+        descricao: "Atendimento presencial para configuração de servidores e treinamento da equipe.",
+        total: 450.00,
+        created_at: "2024-01-25T09:15:00Z",
+        cliente: { nome: "Comércio XYZ" }
       }
     ]
+
+    // Filtrar dados baseado na busca
+    let filteredData = mockData
     
-    if (searchTerm.length >= 3) {
-      setSearchResults(mockResults)
+    if (!isNaN(Number(searchTerm))) {
+      // Busca por ID
+      filteredData = mockData.filter(item => item.id.toString() === searchTerm)
     } else {
-      setSearchResults([])
+      // Busca por título ou descrição
+      filteredData = mockData.filter(item => 
+        item.titulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.descricao.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    }
+
+    setTimeout(() => {
+      setOrdens(filteredData)
+      setSearched(true)
+      setLoading(false)
+    }, 1000) // Simular delay da API
+  }
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch()
     }
   }
 
-  const downloadOS = (id: number) => {
-    // Mock download - in real app would generate PDF
-    console.log('Downloading OS:', id)
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    }).format(value)
   }
 
-  const contactWhatsApp = () => {
-    window.open('https://wa.me/5563992476987?text=Olá, gostaria de mais informações sobre desenvolvimento de sistemas', '_blank')
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('pt-BR')
   }
 
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b bg-card/50 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-primary rounded-full flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold">Sistema de Gestão</h1>
-                <p className="text-sm text-muted-foreground">Consulta Pública de Ordens de Serviço</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <Button 
-                onClick={() => window.location.href = '/login'} 
-                variant="ghost" 
-                size="sm"
-                className="text-muted-foreground hover:text-foreground text-xs"
-              >
-                Acesso
-              </Button>
-              <Button onClick={contactWhatsApp} className="gap-2">
-                <MessageCircle className="w-4 h-4" />
-                Contato/Suporte
-              </Button>
-            </div>
+        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => window.location.href = '/landing'}
+              className="gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Voltar
+            </Button>
+            <h1 className="text-xl font-semibold">Pesquisa Pública de Ordens de Serviço</h1>
           </div>
+          <ThemeToggle />
         </div>
       </header>
 
-      <div className="container mx-auto px-4 py-8 space-y-8">
-        {/* Search Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Consulte sua Ordem de Serviço</CardTitle>
-            <CardDescription>
-              Digite seu nome, telefone, CPF ou CNPJ para encontrar suas ordens de serviço
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <Input
-                  placeholder="Nome, telefone, CPF ou CNPJ..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                />
-              </div>
-              <Button onClick={handleSearch} className="gap-2">
-                <Search className="w-4 h-4" />
-                Buscar
-              </Button>
+      {/* Search Section */}
+      <section className="py-12 px-6">
+        <div className="container mx-auto max-w-2xl text-center">
+          <h2 className="text-3xl font-bold mb-4">Consulte sua Ordem de Serviço</h2>
+          <p className="text-muted-foreground mb-8">
+            Digite o número da OS ou palavras-chave do título para encontrar informações sobre seu serviço
+          </p>
+          
+          <div className="flex gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <Input
+                placeholder="Ex: 123 ou 'Manutenção sistema'"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyPress={handleKeyPress}
+                className="pl-10"
+              />
             </div>
-          </CardContent>
-        </Card>
+            <Button onClick={handleSearch} disabled={loading} className="gap-2">
+              {loading ? (
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              ) : (
+                <Search className="w-4 h-4" />
+              )}
+              Buscar
+            </Button>
+          </div>
+        </div>
+      </section>
 
-        {/* Search Results */}
-        {searchResults.length > 0 && (
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Resultados da Busca</h3>
-            {searchResults.map((os) => (
-              <Card key={os.id} className="shadow-card">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-lg">OS {os.numero}</CardTitle>
-                      <CardDescription>
-                        Cliente: {os.cliente} | {os.telefone}
-                      </CardDescription>
-                    </div>
-                    <Badge variant={os.status === 'Finalizada' ? 'secondary' : 'default'}>
-                      {os.status}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <p className="text-sm font-medium">Data de Abertura:</p>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(os.data_abertura).toLocaleDateString('pt-BR')}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">Valor Total:</p>
-                      <p className="text-sm text-muted-foreground">
-                        R$ {os.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-medium mb-2">Descrição do Serviço:</p>
-                    <p className="text-sm text-muted-foreground bg-muted/50 p-3 rounded">
-                      {os.descricao}
-                    </p>
-                  </div>
-
-                  {os.resolucao && (
-                    <div>
-                      <p className="text-sm font-medium mb-2">Resolução:</p>
-                      <p className="text-sm text-muted-foreground bg-success/10 p-3 rounded">
-                        {os.resolucao}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="flex justify-end">
-                    <Button 
-                      onClick={() => downloadOS(os.id)} 
-                      variant="outline" 
-                      className="gap-2"
-                    >
-                      <Download className="w-4 h-4" />
-                      Baixar OS (PDF)
-                    </Button>
-                  </div>
+      {/* Results Section */}
+      {searched && (
+        <section className="py-8 px-6">
+          <div className="container mx-auto max-w-4xl">
+            {ordens.length === 0 ? (
+              <Card className="text-center py-8">
+                <CardContent>
+                  <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold mb-2">Nenhuma OS encontrada</h3>
+                  <p className="text-muted-foreground">
+                    Não encontramos ordens de serviço com os termos pesquisados.
+                    Verifique se o número ou título estão corretos.
+                  </p>
                 </CardContent>
               </Card>
-            ))}
+            ) : (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-2xl font-semibold">
+                    {ordens.length === 1 ? 'Ordem de Serviço' : `${ordens.length} Ordens de Serviço`}
+                  </h3>
+                  <Badge variant="outline">{ordens.length} resultado(s)</Badge>
+                </div>
+                
+                <div className="grid gap-6">
+                  {ordens.map((ordem) => (
+                    <Card key={ordem.id} className="border-border hover:border-primary/50 transition-colors">
+                      <CardHeader>
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <CardTitle className="flex items-center gap-2 mb-2">
+                              <Badge variant="outline">OS #{ordem.id}</Badge>
+                              {ordem.titulo}
+                            </CardTitle>
+                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                              {ordem.cliente && (
+                                <div className="flex items-center gap-1">
+                                  <User className="w-4 h-4" />
+                                  {ordem.cliente.nome}
+                                </div>
+                              )}
+                              <div className="flex items-center gap-1">
+                                <Calendar className="w-4 h-4" />
+                                {formatDate(ordem.created_at)}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-2xl font-bold text-primary">
+                              {formatCurrency(ordem.total)}
+                            </div>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-4">
+                          <div>
+                            <h4 className="font-medium mb-2">Descrição</h4>
+                            <p className="text-muted-foreground leading-relaxed">
+                              {ordem.descricao || 'Sem descrição disponível'}
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </section>
+      )}
 
-        {/* Promotional Section */}
-        <Card className="bg-gradient-card border-primary/20">
-          <CardContent className="p-8 text-center space-y-4">
-            <div className="flex justify-center gap-4 mb-4">
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                <Code className="w-6 h-6 text-primary" />
+      {/* Info Section */}
+      {!searched && (
+        <section className="py-16 px-6 bg-muted/30">
+          <div className="container mx-auto max-w-3xl text-center">
+            <h3 className="text-2xl font-bold mb-4">Como funciona a pesquisa?</h3>
+            <div className="grid md:grid-cols-2 gap-6 text-left">
+              <div className="space-y-3">
+                <h4 className="font-semibold">Por número da OS</h4>
+                <p className="text-muted-foreground text-sm">
+                  Digite apenas o número da ordem de serviço (ex: 123) para encontrar informações específicas.
+                </p>
               </div>
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                <Smartphone className="w-6 h-6 text-primary" />
-              </div>
-              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                <Building2 className="w-6 h-6 text-primary" />
+              <div className="space-y-3">
+                <h4 className="font-semibold">Por título</h4>
+                <p className="text-muted-foreground text-sm">
+                  Digite palavras-chave do título do serviço para encontrar ordens relacionadas.
+                </p>
               </div>
             </div>
-            
-            <h3 className="text-2xl font-bold text-primary">
-              Gostou do nosso Sistema de Gestão?
-            </h3>
-            
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Seu negócio também pode ter um sistema específico para suas necessidades! 
-              Desenvolvemos sites, aplicações web, sistemas de gestão e muito mais.
-            </p>
-            
-            <div className="space-y-2">
-              <p className="text-sm font-medium">✨ Desenvolvimento personalizado</p>
-              <p className="text-sm font-medium">🚀 Soluções modernas e eficientes</p>
-              <p className="text-sm font-medium">📱 Sites responsivos e sistemas web</p>
-            </div>
-            
-            <Button onClick={contactWhatsApp} size="lg" className="gap-2 mt-6">
-              <MessageCircle className="w-5 h-5" />
-              Entre em contato e vamos conversar!
-            </Button>
-            
-            <p className="text-xs text-muted-foreground mt-4">
-              WhatsApp: (63) 9 9247-6987 | Desenvolvedor: MtsFerreira
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </section>
+      )}
+
+      {/* Footer */}
+      <footer className="border-t py-8 px-6 bg-muted/30 mt-16">
+        <div className="container mx-auto text-center">
+          <p className="text-muted-foreground">
+            Desenvolvido por <span className="font-medium text-foreground">MtsFerreira</span>
+          </p>
+        </div>
+      </footer>
     </div>
   )
 }
