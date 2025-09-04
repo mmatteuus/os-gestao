@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { AlertCircle, Building2 } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useNavigate } from 'react-router-dom'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 
 export default function Login() {
   const [cpf, setCpf] = useState('')
@@ -45,7 +46,10 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <Card className="w-full max-w-md shadow-elevated">
         <CardHeader className="space-y-4 text-center">
           <div className="mx-auto w-16 h-16 bg-gradient-primary rounded-full flex items-center justify-center">

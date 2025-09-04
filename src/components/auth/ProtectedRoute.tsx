@@ -1,6 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext'
 import Login from '@/pages/Login'
 import { Card, CardContent } from '@/components/ui/card'
+import { Navigate, useLocation } from 'react-router-dom'
 
 interface ProtectedRouteProps {
   children: React.ReactNode
@@ -10,8 +11,11 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, permission }: ProtectedRouteProps) {
   const { isAuthenticated, hasPermission } = useAuth()
 
+  const location = useLocation()
+
   if (!isAuthenticated) {
-    return <Login />
+    // Redireciona para a página de login preservando a rota de origem
+    return <Navigate to="/login" replace state={{ from: location }} />
   }
 
   if (permission && !hasPermission(permission)) {

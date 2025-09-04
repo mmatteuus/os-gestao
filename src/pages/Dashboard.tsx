@@ -12,8 +12,11 @@ import {
   Plus,
   ArrowRight
 } from "lucide-react"
+import { useNavigate } from "react-router-dom"
+import { toast } from "@/hooks/use-toast"
 
 export default function Dashboard() {
+  const navigate = useNavigate()
   // Mock data - substituir por dados reais da API
   const stats = {
     totalClientes: 156,
@@ -42,18 +45,18 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-muted-foreground">Visão geral do seu negócio</p>
         </div>
         
         <div className="flex gap-3">
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => navigate('/relatorios')}>
             <FileText className="w-4 h-4 mr-2" />
             Relatórios
           </Button>
-          <Button>
+          <Button onClick={() => navigate('/ordens-servico')}>
             <Plus className="w-4 h-4 mr-2" />
             Nova OS
           </Button>
@@ -98,7 +101,7 @@ export default function Dashboard() {
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               Ordens de Serviço Recentes
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/ordens-servico')}>
                 Ver todas <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
             </CardTitle>
@@ -129,7 +132,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-3">
-              <Button variant="outline" className="justify-start h-12">
+              <Button variant="outline" className="justify-start h-12" onClick={() => navigate('/clientes')}>
                 <Users className="w-4 h-4 mr-3" />
                 Cadastrar Cliente
               </Button>

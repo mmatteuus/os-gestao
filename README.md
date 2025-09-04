@@ -28,6 +28,15 @@ npm install
 npm run dev
 ```
 
+### Variáveis de ambiente
+
+Crie um arquivo `.env.local` na raiz do projeto com as variáveis abaixo (use `.env.example` como base):
+
+VITE_SUPABASE_URL
+VITE_SUPABASE_ANON_KEY
+
+Não versione esse arquivo com chaves reais.
+
 ### Build de produção
 
 ```bash

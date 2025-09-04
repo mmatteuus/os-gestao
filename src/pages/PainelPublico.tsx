@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { supabase } from "@/integrations/supabase/client"
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { Search, ArrowLeft, Calendar, User, FileText } from "lucide-react"
 
 interface OrdemServico {
@@ -23,12 +24,112 @@ export default function PainelPublico() {
   const [ordens, setOrdens] = useState<OrdemServico[]>([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
+  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
+  const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
   const handleSearch = async () => {
     if (!searchTerm.trim()) return
-    
+
     setLoading(true)
-    
+
+    // 1) Tenta via Netlify Function (Neon)
+    try {
+      const endpoint = '/.netlify/functions/search-orders?q=' + encodeURIComponent(searchTerm)
+      const res = await fetch(endpoint)
+      if (res.ok) {
+        const json = await res.json()
+        const data = (json?.data || []) as OrdemServico[]
+        setOrdens(data)
+        setSearched(true)
+        setLoading(false)
+        return
+      }
+    } catch (err) {
+      console.warn('search-orders function unavailable', err)
+    }
+
+    // Buscar no banco (tabela orders + clients) se configurado
+    if (SUPABASE_URL && SUPABASE_KEY) {
+      try {
+        const numericId = Number(searchTerm)
+        const isNumeric = !isNaN(numericId)
+        const term = `%${searchTerm}%`
+        // Use a flexible supabase client typing to allow querying tables not present
+        // in the generated Database type without using `any`.
+  // Use uma tipagem permissiva para evitar conflitos com o schema gerado
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const flexible = supabase as unknown as SupabaseClient<any, any, any>
+        const base = flexible
+          .from('orders')
+          .select('id,description,total_value,created_at,clients(name)')
+          .order('created_at', { ascending: false })
+          .limit(25)
+        const { data, error } = isNumeric
+          ? await base.eq('id', numericId)
+          : await base.ilike('description', term)
+        if (!error && data) {
+          const mapped = (data as unknown as unknown[]).map((d) => {
+            const row = d as Record<string, unknown>
+            const client = row['clients'] as Record<string, unknown> | undefined
+            return {
+              id: Number(row['id'] ?? 0),
+              titulo: String((row['description'] ?? row['titulo'] ?? `OS #${row['id'] ?? ''}`) as string),
+              descricao: String((row['description'] ?? row['descricao'] ?? '') as string),
+              total: Number((row['total_value'] ?? row['total'] ?? 0) as number),
+              created_at: String(row['created_at'] ?? ''),
+              cliente: client ? { nome: String(client['name'] ?? client['nome'] ?? '') } : undefined,
+            }
+          })
+          setOrdens(mapped)
+          setSearched(true)
+          setLoading(false)
+          return
+        }
+  if (error) console.warn('Supabase search error', error)
+      } catch (err) {
+        console.warn('Supabase query exception', err)
+      }
+    }
+
+    // Se o Supabase não retornou dados, cai para o mock abaixo
+
+    // Se o Supabase estiver configurado, tentar buscar no banco
+    if (SUPABASE_URL && SUPABASE_KEY) {
+      try {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const flexible = supabase as unknown as SupabaseClient<any, any, any>
+        const { data, error } = await flexible
+          .from('ordens_servico')
+          .select('id,titulo,descricao,total,created_at,cliente(nome)')
+          .or(`titulo.ilike.%${searchTerm}%,descricao.ilike.%${searchTerm}%`)
+
+        if (!error && data) {
+          // O cliente Supabase é tipado a partir do schema gerado; se a tabela
+          // usada aqui não existir nesse schema, convertemos para `unknown` e
+          // mapeamos dinamicamente para manter flexibilidade em runtime.
+          const mapped = (data as unknown as unknown[]).map((d) => {
+            const row = d as Record<string, unknown>
+            return {
+              id: Number(row['id'] ?? 0),
+              titulo: String(row['titulo'] ?? ''),
+              descricao: String(row['descricao'] ?? ''),
+              total: Number(row['total'] ?? 0),
+              created_at: String(row['created_at'] ?? ''),
+              cliente: row['cliente'] ? { nome: String((row['cliente'] as Record<string, unknown>)['nome'] ?? '') } : undefined,
+            }
+          })
+          setOrdens(mapped)
+          setSearched(true)
+          setLoading(false)
+          return
+        }
+  // se houver error, fallback para mock
+  if (error) console.warn('Supabase search error', error)
+      } catch (err) {
+  console.warn('Supabase query exception', err)
+      }
+    }
+
     // Simular busca com dados de exemplo por enquanto
     // Em produção, substituir pela consulta real ao Supabase
     const mockData = [
@@ -76,14 +177,30 @@ export default function PainelPublico() {
       setOrdens(filteredData)
       setSearched(true)
       setLoading(false)
-    }, 1000) // Simular delay da API
+    }, 500) // Simular delay da API
   }
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleSearch()
     }
   }
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const q = params.get('q')
+      if (q) {
+        setSearchTerm(q)
+        setTimeout(() => {
+          handleSearch()
+        }, 0)
+      }
+    } catch (err) {
+      // ignore
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -132,7 +249,7 @@ export default function PainelPublico() {
                 placeholder="Ex: 123 ou 'Manutenção sistema'"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyPress={handleKeyPress}
+                onKeyDown={handleKeyDown}
                 className="pl-10"
               />
             </div>

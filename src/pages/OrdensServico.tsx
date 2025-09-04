@@ -33,7 +33,7 @@ export default function OrdensServico() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const { hasPermission } = useAuth()
   
-  const [ordens] = useState<OrdemServico[]>([
+  const [ordens, setOrdens] = useState<OrdemServico[]>([
     { 
       id: 1, 
       cliente: "João Silva", 
@@ -126,8 +126,8 @@ export default function OrdensServico() {
   }
 
   const updateStatusServico = (id: number, novoStatus: string) => {
-    // In real app, would call API
-    console.log(`Updating OS ${id} service status to: ${novoStatus}`)
+    setOrdens(prev => prev.map(o => o.id === id ? { ...o, statusServico: novoStatus } : o))
+    if (selectedOS?.id === id) setSelectedOS({ ...selectedOS, statusServico: novoStatus })
   }
 
   const viewOSDetails = (os: OrdemServico) => {
@@ -137,7 +137,7 @@ export default function OrdensServico() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Ordens de Serviço</h1>
           <p className="text-muted-foreground">Gerencie suas ordens de serviço</p>
@@ -206,6 +206,7 @@ export default function OrdensServico() {
           <CardTitle>Lista de Ordens de Serviço</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -284,6 +285,7 @@ export default function OrdensServico() {
               ))}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
 

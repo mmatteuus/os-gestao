@@ -1,15 +1,16 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Search, Edit, Trash2, TrendingDown } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { supabase } from "@/integrations/supabase/client"
 
 export default function Gastos() {
   const [searchTerm, setSearchTerm] = useState("")
   
-  const [gastos] = useState([
+  const [gastos, setGastos] = useState([
     { 
       id: 1, 
       descricao: "Compra de peças", 
@@ -36,6 +37,31 @@ export default function Gastos() {
     }
   ])
 
+  // Carrega gastos via Netlify Function (Neon)
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/.netlify/functions/expenses')
+        if (!res.ok) return
+        const json = await res.json()
+        const data = (json?.data || []) as Array<{ id: string | number, description: string, category: string, expense_date?: string | null, value?: number | null }>
+        if (data.length) {
+          const mapped = data.map((e, idx) => ({
+            id: idx + 1,
+            descricao: e.description,
+            valor: e.value ?? 0,
+            data: e.expense_date ?? new Date().toISOString(),
+            categoria: e.category,
+            ordem_servico_id: null as number | null,
+          }))
+          setGastos(mapped)
+        }
+      } catch (err) {
+        console.warn('Falha ao buscar gastos (functions)', err)
+      }
+    })()
+  }, [])
+
   const filteredGastos = gastos.filter(gasto =>
     gasto.descricao.toLowerCase().includes(searchTerm.toLowerCase()) ||
     gasto.categoria.toLowerCase().includes(searchTerm.toLowerCase())
@@ -47,7 +73,7 @@ export default function Gastos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Gastos</h1>
           <p className="text-muted-foreground">Controle seus gastos e despesas</p>
@@ -100,6 +126,7 @@ export default function Gastos() {
           <CardTitle>Lista de Gastos</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -139,6 +166,7 @@ export default function Gastos() {
               ))}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -10,6 +10,7 @@ import {
   Calendar,
   Filter
 } from "lucide-react"
+import { toast } from "@/hooks/use-toast"
 
 export default function Relatorios() {
   const relatorios = [
@@ -50,7 +51,7 @@ export default function Relatorios() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Relatórios</h1>
           <p className="text-muted-foreground">Análises e relatórios do seu negócio</p>
@@ -113,11 +114,20 @@ export default function Relatorios() {
             </CardHeader>
             <CardContent>
               <div className="flex gap-2">
-                <Button className="flex-1">
+                <Button className="flex-1" onClick={() => toast({ title: `Abrindo: ${relatorio.titulo}` })}>
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Visualizar
                 </Button>
-                <Button variant="outline" size="icon">
+                <Button variant="outline" size="icon" onClick={() => {
+                  const data = { relatorio: relatorio.titulo, geradoEm: new Date().toISOString() }
+                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = `${relatorio.titulo.replaceAll(' ', '_')}.json`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                }}>
                   <Download className="w-4 h-4" />
                 </Button>
               </div>

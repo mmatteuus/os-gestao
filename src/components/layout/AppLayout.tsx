@@ -28,11 +28,11 @@ export function AppLayout({ children }: AppLayoutProps) {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="hover:bg-accent rounded-md p-2" />
               
-              <div className="relative max-w-md">
+              <div className="relative w-full max-w-xs md:max-w-md">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input 
                   placeholder="Buscar..."
-                  className="pl-10 w-80"
+                  className="pl-10 w-full"
                 />
               </div>
             </div>

@@ -5,28 +5,180 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Search, Edit, Trash2, Package } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { toast } from "@/hooks/use-toast"
+import { useEffect } from "react"
+
+interface ServerProduct {
+  id: string | number
+  name: string
+  description?: string | null
+  price?: number | null
+}
+
+interface Produto {
+  id: number
+  serverId?: string | number
+  nome: string
+  descricao: string
+  preco_venda: number
+  custo: number
+}
 
 export default function Produtos() {
   const [searchTerm, setSearchTerm] = useState("")
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [form, setForm] = useState({ nome: "", descricao: "", preco_venda: "", custo: "" })
   
-  const [produtos] = useState([
+  const [produtos, setProdutos] = useState([
     { id: 1, nome: "Notebook Dell", descricao: "Notebook i7 16GB RAM", preco_venda: 3500.00, custo: 2800.00 },
     { id: 2, nome: "Mouse Logitech", descricao: "Mouse wireless", preco_venda: 150.00, custo: 80.00 },
     { id: 3, nome: "Teclado Mecânico", descricao: "Teclado gamer RGB", preco_venda: 450.00, custo: 280.00 }
   ])
 
+  // Carrega produtos do banco via Netlify Function (Neon) se disponível
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/.netlify/functions/products')
+        if (!res.ok) throw new Error('fail')
+        const json = await res.json()
+        const data = (json?.data || []) as ServerProduct[]
+        const mapped = data.map((p, idx) => ({
+          id: idx + 1,
+          serverId: p.id,
+          nome: p.name,
+          descricao: p.description ?? '',
+          preco_venda: p.price ?? 0,
+          custo: 0,
+        })) as Produto[]
+        setProdutos(mapped)
+      } catch (err) {
+        console.warn('Falha ao carregar produtos (functions)', err)
+      }
+    })()
+  }, [])
+
   const filteredProdutos = produtos.filter(produto =>
     produto.nome.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
+  const resetForm = () => setForm({ nome: "", descricao: "", preco_venda: "", custo: "" })
+
+  const openCreate = () => { resetForm(); setEditingId(null); setIsCreateOpen(true) }
+  const openEdit = (id: number) => {
+    const p = produtos.find(p => p.id === id)
+    if (!p) return
+    setForm({ nome: p.nome, descricao: p.descricao, preco_venda: String(p.preco_venda), custo: String(p.custo) })
+    setEditingId(id)
+    setIsEditOpen(true)
+  }
+  const saveProduct = async () => {
+    const preco = parseFloat(form.preco_venda || '0')
+    const custo = parseFloat(form.custo || '0')
+    if (!form.nome.trim()) return toast({ title: 'Nome obrigatório' })
+    if (editingId) {
+      const current = produtos.find(p => p.id === editingId)
+      const serverId = (current as Produto | undefined)?.serverId
+      try {
+        if (serverId) {
+          const res = await fetch('/.netlify/functions/products', {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: serverId, name: form.nome, description: form.descricao, price: preco })
+          })
+          if (!res.ok) throw new Error('update failed')
+        }
+        setProdutos(prev => prev.map(p => p.id === editingId ? { ...p, nome: form.nome, descricao: form.descricao, preco_venda: preco, custo } : p))
+        toast({ title: 'Produto atualizado' })
+        setIsEditOpen(false)
+      } catch (err) {
+        toast({ title: 'Falha ao atualizar no banco' })
+      }
+    } else {
+      try {
+        const res = await fetch('/.netlify/functions/products', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: form.nome, description: form.descricao, price: preco, stock: 0 })
+        })
+        let serverId: string | number | undefined
+        if (res.ok) {
+          const json = await res.json()
+          serverId = json?.data?.id
+        }
+        const id = Math.max(0, ...produtos.map(p => p.id)) + 1
+        setProdutos(prev => [...prev, { id, serverId, nome: form.nome, descricao: form.descricao, preco_venda: preco, custo }])
+        toast({ title: 'Produto criado' })
+        setIsCreateOpen(false)
+      } catch (err) {
+        toast({ title: 'Falha ao criar no banco' })
+      }
+    }
+  }
+
+  const removeProduct = async (id: number) => {
+  const current = produtos.find(p => p.id === id)
+  const serverId = (current as Produto | undefined)?.serverId
+    try {
+      if (serverId) {
+        await fetch('/.netlify/functions/products', {
+          method: 'DELETE',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: serverId })
+        })
+      }
+      setProdutos(prev => prev.filter(p => p.id !== id))
+      toast({ title: 'Produto removido' })
+    } catch (err) {
+      toast({ title: 'Falha ao remover no banco' })
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Produtos</h1>
           <p className="text-muted-foreground">Gerencie seu catálogo de produtos</p>
         </div>
-        <Button><Plus className="w-4 h-4 mr-2" />Novo Produto</Button>
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo Produto</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Novo Produto</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <Label>Nome</Label>
+                <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+              </div>
+              <div>
+                <Label>Descrição</Label>
+                <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label>Preço de venda</Label>
+                  <Input type="number" step="0.01" value={form.preco_venda} onChange={(e) => setForm({ ...form, preco_venda: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Custo</Label>
+                  <Input type="number" step="0.01" value={form.custo} onChange={(e) => setForm({ ...form, custo: e.target.value })} />
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button onClick={saveProduct}>Salvar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card>
@@ -48,6 +200,7 @@ export default function Produtos() {
           <CardTitle>Lista de Produtos</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -78,8 +231,51 @@ export default function Produtos() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon"><Edit className="w-4 h-4" /></Button>
-                        <Button variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                        <Dialog open={isEditOpen && editingId === produto.id} onOpenChange={(o) => { if(!o){ setIsEditOpen(false); setEditingId(null) } }}>
+                          <Button variant="ghost" size="icon" onClick={() => openEdit(produto.id)}><Edit className="w-4 h-4" /></Button>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Editar Produto</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-3">
+                              <div>
+                                <Label>Nome</Label>
+                                <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+                              </div>
+                              <div>
+                                <Label>Descrição</Label>
+                                <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                  <Label>Preço de venda</Label>
+                                  <Input type="number" step="0.01" value={form.preco_venda} onChange={(e) => setForm({ ...form, preco_venda: e.target.value })} />
+                                </div>
+                                <div>
+                                  <Label>Custo</Label>
+                                  <Input type="number" step="0.01" value={form.custo} onChange={(e) => setForm({ ...form, custo: e.target.value })} />
+                                </div>
+                              </div>
+                            </div>
+                            <DialogFooter>
+                              <Button onClick={saveProduct}>Salvar</Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remover produto?</AlertDialogTitle>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => removeProduct(produto.id)}>Remover</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -87,6 +283,7 @@ export default function Produtos() {
               })}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

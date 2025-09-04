@@ -17,7 +17,7 @@ export function MasterPanel() {
   const executeCommand = () => {
     // Mock command execution
     try {
-      console.log('Executing command:', codeCommand)
+  if (import.meta.env.DEV) console.log('Executing command:', codeCommand)
       toast({
         title: "Comando Executado",
         description: "O comando foi executado com sucesso.",

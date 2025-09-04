@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,12 +20,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { supabase } from "@/integrations/supabase/client"
 
 export default function Clientes() {
   const [searchTerm, setSearchTerm] = useState("")
 
-  // Mock data - substituir por dados reais da API
-  const [clientes] = useState([
+  // Mock data inicial; será substituída por dados do banco se disponível
+  const [clientes, setClientes] = useState([
     {
       id: 1,
       nome: "João Silva",
@@ -55,6 +56,63 @@ export default function Clientes() {
     }
   ])
 
+  // Carrega clientes do banco via Supabase (se configurado)
+  useEffect(() => {
+    const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+    if (!url || !key) return
+    ;(async () => {
+      try {
+        const { data, error } = await supabase
+          .from('clients')
+          .select('id,name,email,phone,address,created_at')
+          .order('created_at', { ascending: false })
+          .limit(100)
+        if (error) throw error
+        if (data) {
+          const mapped = data.map((c, idx) => ({
+            id: idx + 1,
+            nome: c.name ?? '-',
+            cpf_cnpj: '-',
+            endereco: c.address ?? '-',
+            telefone: c.phone ?? '-',
+            email: c.email ?? '-',
+            ordensAtivas: 0,
+          }))
+          setClientes(mapped)
+        }
+      } catch (err) {
+        console.warn('Falha ao carregar clientes do Supabase', err)
+      }
+    })()
+  }, [])
+
+  // Tenta também via Netlify Function (Neon)
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/.netlify/functions/clients')
+        if (!res.ok) return
+        const json = await res.json()
+        const data = (json?.data || []) as Array<{ id: string | number, name?: string | null, email?: string | null, phone?: string | null, address?: string | null }>
+        if (data.length) {
+          const mapped = data.map((c, idx) => ({
+            id: idx + 1,
+            nome: c.name ?? '-',
+            cpf_cnpj: '-',
+            endereco: c.address ?? '-',
+            telefone: c.phone ?? '-',
+            email: c.email ?? '-',
+            ordensAtivas: 0,
+          }))
+          setClientes(mapped)
+        }
+      } catch (err) {
+        // ignore silently
+      }
+    })()
+  }, [])
+
   const filteredClientes = clientes.filter(cliente =>
     cliente.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
     cliente.cpf_cnpj.includes(searchTerm) ||
@@ -68,7 +126,7 @@ export default function Clientes() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Clientes</h1>
           <p className="text-muted-foreground">Gerencie seus clientes</p>
@@ -125,6 +183,7 @@ export default function Clientes() {
           <CardTitle>Lista de Clientes</CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -191,7 +250,8 @@ export default function Clientes() {
               ))}
             </TableBody>
           </Table>
-
+          </div>
+          
           {filteredClientes.length === 0 && (
             <div className="text-center py-12">
               <p className="text-muted-foreground">Nenhum cliente encontrado</p>
