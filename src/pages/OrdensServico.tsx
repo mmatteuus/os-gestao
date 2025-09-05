@@ -45,10 +45,16 @@ export default function OrdensServico() {
           data_abertura: r.created_at,
         }))
         setOrdens(mapped)
-      } catch (e) {
-        if (import.meta.env.DEV) console.warn("Falha ao carregar ordens", e)
-      }
+      } catch (e) { if (import.meta.env.DEV) console.warn("Falha ao carregar ordens", e) }
     })()
+  }, [])
+
+  // Abrir modal se vier ?new=1
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search)
+      if (q.get('new') === '1') setNovaOpen(true)
+    } catch (e) { if (import.meta.env.DEV) console.warn('param parse', e) }
   }, [])
 
   // Carregar listas para composição de OS

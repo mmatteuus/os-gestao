@@ -66,20 +66,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = async (cpf: string, password: string): Promise<boolean> => {
-    // Mock login - in real app would call API
+    try {
+      const res = await fetch('/.netlify/functions/auth-login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ cpf, password }),
+      })
+      if (res.ok) {
+        const json = await res.json()
+        const u: User = {
+          id: json?.user?.id || '1',
+          name: json?.user?.name || 'Usuário',
+          cpf,
+          email: '',
+          role: (json?.user?.role || 'colaborador') as UserRole,
+        }
+        setUser(u)
+        setIsAuthenticated(true)
+        localStorage.setItem('currentUser', JSON.stringify(u))
+        return true
+      }
+    } catch (e) { if (import.meta.env.DEV) console.warn('auth-login fallback', e) }
+    // fallback mock
     const foundUser = mockUsers.find(u => u.cpf === cpf)
-    
     if (foundUser && (password === '123456' || password === 'master123')) {
       setUser(foundUser)
       setIsAuthenticated(true)
       localStorage.setItem('currentUser', JSON.stringify(foundUser))
       return true
     }
-    
     return false
   }
 
   const logout = () => {
+    try { fetch('/.netlify/functions/auth-logout', { method: 'POST' }) } catch (e) { if (import.meta.env.DEV) console.warn('auth-logout error', e) }
     setUser(null)
     setIsAuthenticated(false)
     localStorage.removeItem('currentUser')

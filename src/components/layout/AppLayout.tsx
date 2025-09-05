@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/AuthContext"
 import { MasterPanel } from "@/components/master/MasterPanel"
 import { Badge } from "@/components/ui/badge"
-import { useLocation } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 
 interface AppLayoutProps {
   children: React.ReactNode
@@ -16,6 +16,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const { user, logout } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const currentPath = location.pathname
   return (
     <SidebarProvider>
@@ -48,6 +49,9 @@ export function AppLayout({ children }: AppLayoutProps) {
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="w-4 h-4" />
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-destructive rounded-full"></span>
+              </Button>
+              <Button variant="default" size="sm" onClick={() => navigate('/ordens-servico?new=1')}>
+                + Nova OS
               </Button>
               
               <ThemeToggle />

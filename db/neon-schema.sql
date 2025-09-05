@@ -27,6 +27,16 @@ create table if not exists public.services (
   created_at timestamptz not null default now()
 );
 
+-- Composition of products used by a service
+create table if not exists public.service_products (
+  id bigserial primary key,
+  service_id bigint references public.services(id) on delete cascade,
+  product_id bigint references public.products(id) on delete cascade,
+  quantity integer not null default 1,
+  unit_price numeric(12,2),
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.orders (
   id bigserial primary key,
   client_id bigint references public.clients(id) on delete set null,
@@ -74,4 +84,3 @@ begin
   select coalesce(sum(total_price),0) into v_total from public.order_items where order_id = p_order_id;
   update public.orders set total_value = v_total where id = p_order_id;
 end; $$ language plpgsql;
-
