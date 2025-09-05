@@ -36,48 +36,7 @@ export default function OrdensServico() {
   const [itens, setItens] = useState<Array<{ id: number|string, descricao: string, quantidade: number, unitario: number, total: number }>>([])
   const [editMap, setEditMap] = useState<Record<string, { quantidade: number, unitario: number }>>({})
   
-  const [ordens, setOrdens] = useState<OrdemServico[]>([
-    { 
-      id: 1, 
-      cliente: "João Silva", 
-      status: "Em Andamento", 
-      statusServico: "Executando",
-      statusPagamento: "Pendente",
-      data_abertura: "2024-01-15", 
-      total: 1250.00,
-      tipo: "mista",
-      observacoes: "Notebook com problema na tela",
-      defeitos: "Tela com listras verticais, não liga direito",
-      resolucao: "Substituído cabo flat da tela e testado funcionamento"
-    },
-    { 
-      id: 2, 
-      cliente: "Maria Santos", 
-      status: "Finalizada", 
-      statusServico: "Concluído",
-      statusPagamento: "Pago",
-      data_abertura: "2024-01-10", 
-      data_fechamento: "2024-01-14",
-      total: 890.00,
-      tipo: "servico",
-      observacoes: "Manutenção preventiva",
-      defeitos: "Lentidão geral do sistema, muito aquecimento",
-      resolucao: "Limpeza completa, troca pasta térmica, otimização do sistema"
-    },
-    { 
-      id: 3, 
-      cliente: "Pedro Lima", 
-      status: "Em Andamento", 
-      statusServico: "Aguardando Peça",
-      statusPagamento: "Pendente",
-      data_abertura: "2024-01-13", 
-      total: 2100.00,
-      tipo: "venda",
-      observacoes: "Venda de notebook novo",
-      defeitos: "Sem defeitos - produto novo",
-      resolucao: "Aguardando chegada do produto"
-    }
-  ])
+  const [ordens, setOrdens] = useState<OrdemServico[]>([])\n\n  useEffect(() => {\n    (async () => {\n      try {\n        const headers: Record<string, string> = {}\n        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined\n        if (key) headers['X-API-Key'] = key\n        const res = await fetch('/.netlify/functions/orders', {\n                    method: 'POST',\n                    headers,\n                    body: JSON.stringify({ description: desc })\n                  })\n        if (!res.ok) return\n        const json = await res.json()\n        const rows = (json?.data || []) as Array<{ id: number | string; description: string | null; total_value: number | null; created_at: string; status: string | null; status_service: string | null; status_payment: string | null; type: string | null; notes: string | null; defects: string | null; resolution: string | null; client_name: string | null }>;\n        const mapped: OrdemServico[] = rows.map(r => ({ id: Number(r.id), cliente: r.client_name ?? '-', status: r.status ?? 'Em Andamento', statusServico: r.status_service ?? 'Executando', statusPagamento: r.status_payment ?? 'Pendente', data_abertura: r.created_at, total: r.total_value ?? 0, tipo: r.type ?? 'servico', observacoes: r.notes ?? '', defeitos: r.defects ?? '', resolucao: r.resolution ?? '' }))\n        setOrdens(mapped)\n      } catch (e) { if (import.meta.env.DEV) console.warn('Falha ao carregar OS', e) }\n    })()\n  }, [])
 
   const filteredOrdens = ordens.filter(ordem => {
     const matchesSearch = ordem.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -199,10 +158,7 @@ export default function OrdensServico() {
                   const headers: Record<string, string> = { 'content-type': 'application/json' }
                   const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
                   if (key) headers['X-API-Key'] = key
-                  const res = await fetch('/.netlify/functions/orders', {
-                    method: 'POST',
-                    headers,
-                    body: JSON.stringify({ description: desc })
+                  const res = await fetch('/.netlify/functions/orders', {\n                    method: 'POST',\n                    headers,\n                    body: JSON.stringify({ description: desc })\n                  })
                   })
                   let createdId: number | undefined
                   if (res.ok) {
@@ -431,7 +387,7 @@ export default function OrdensServico() {
                         const headers: Record<string, string> = { 'content-type': 'application/json' }
                         const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
                         if (key) headers['X-API-Key'] = key
-                        const res = await fetch('/.netlify/functions/orders', { method: 'PATCH', headers, body: JSON.stringify({ id: selectedOS.id, action: 'recalc' }) })
+                        const res = await fetch('/.netlify/functions/orders', {\n                    method: 'POST',\n                    headers,\n                    body: JSON.stringify({ description: desc })\n                  }) })
                         if (res.ok) {
                           const json = await res.json()
                           const total = json?.data?.total_value ?? selectedOS.total
@@ -616,3 +572,6 @@ export default function OrdensServico() {
     </div>
   )
 }
+
+
+
