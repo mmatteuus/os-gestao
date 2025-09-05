@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+﻿import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,11 +23,16 @@ export default function Servicos() {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState({ nome: "", descricao: "", preco: "" })
+  const [produtos, setProdutos] = useState<Array<{ id: string | number; name: string; price?: number | null }>>([])
+  const [comp, setComp] = useState<Array<{ id: string | number; product_id: string | number; name: string; quantity: number; unit_price: number | null }>>([])
+  const [compSel, setCompSel] = useState<string>("")
+  const [compQty, setCompQty] = useState<string>("1")
+  const [compUnit, setCompUnit] = useState<string>("")
   
-  const [servicos, setServicos] = useState<Servico[]>([
-    { id: 1, nome: "Manutenção de Notebook", descricao: "Limpeza e formatação", preco: 120.00 },
-    { id: 2, nome: "Instalação de Software", descricao: "Instalação e configuração", preco: 80.00 },
-    { id: 3, nome: "Recuperação de Dados", descricao: "Recuperação de HD danificado", preco: 350.00 }
+  const [serviços, setserviços] = useState<Serviço[]>([
+    { id: 1, nome: "ManutenÃ§Ã£o de Notebook", descricao: "Limpeza e formataÃ§Ã£o", preco: 120.00 },
+    { id: 2, nome: "InstalaÃ§Ã£o de Software", descricao: "InstalaÃ§Ã£o e configuraÃ§Ã£o", preco: 80.00 },
+    { id: 3, nome: "RecuperaÃ§Ã£o de Dados", descricao: "RecuperaÃ§Ã£o de HD danificado", preco: 350.00 }
   ])
 
   // Carrega serviços via Netlify Function (Neon)
@@ -39,40 +44,60 @@ export default function Servicos() {
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, name: string, description?: string | null, price?: number | null }>
         if (data.length) {
-          const mapped: Servico[] = data.map((s, idx) => ({
+          const mapped: Serviço[] = data.map((s, idx) => ({
             id: idx + 1,
             serverId: s.id,
             nome: s.name,
             descricao: s.description ?? '',
             preco: s.price ?? 0,
           }))
-          setServicos(mapped)
+          setserviços(mapped)
         }
       } catch (err) {
-        // Silencia em dev se a function não estiver rodando
+        // Silencia em dev se a function nÃ£o estiver rodando
         if (import.meta.env.DEV) console.warn('Falha ao carregar serviços (functions)', err)
       }
     })()
   }, [])
 
-  const filteredServicos = servicos.filter(servico =>
-    servico.nome.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredserviços = serviços.filter(Serviço =>
+    Serviço.nome.toLowerCase().includes(searchTerm.toLowerCase())
   )
   const resetForm = () => setForm({ nome: "", descricao: "", preco: "" })
   const openCreate = () => { resetForm(); setEditingId(null); setIsCreateOpen(true) }
   const openEdit = (id: number) => {
-    const s = servicos.find(s => s.id === id)
+    const s = serviços.find(s => s.id === id)
     if (!s) return
     setForm({ nome: s.nome, descricao: s.descricao, preco: String(s.preco) })
     setEditingId(id)
     setIsEditOpen(true)
+    ;(async () => {
+      try {
+        const pr = await fetch('/.netlify/functions/products')
+        if (pr.ok) {
+          const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await pr.json()
+          setProdutos(j.data || [])
+          if (!compSel && j.data && j.data.length) setCompSel(String(j.data[0].id))
+        }
+      } catch (e) { if (import.meta.env.DEV) console.warn('prod load', e) }
+      try {
+        const serverId = s.serverId
+        if (serverId) {
+          const cr = await fetch('/.netlify/functions/service-composition?service_id=' + encodeURIComponent(String(serverId)))
+          if (cr.ok) {
+            const cj: { data?: Array<{ id: string | number; product_id: string | number; quantity: number; unit_price: number | null; name: string | null }> } = await cr.json()
+            setComp((cj.data || []).map(i => ({ id: i.id, product_id: i.product_id, quantity: i.quantity, unit_price: i.unit_price, name: i.name || '-' })))
+          } else setComp([])
+        } else setComp([])
+      } catch (e) { if (import.meta.env.DEV) console.warn('comp load', e) }
+    })()
   }
 
   const save = async () => {
     const preco = parseFloat(form.preco || '0')
-    if (!form.nome.trim()) return toast({ title: 'Nome obrigatório' })
+    if (!form.nome.trim()) return toast({ title: 'Nome obrigatÃ³rio' })
     if (editingId) {
-      const current = servicos.find(s => s.id === editingId)
+      const current = serviços.find(s => s.id === editingId)
       const serverId = current?.serverId
       try {
         if (serverId) {
@@ -84,7 +109,7 @@ export default function Servicos() {
           })
           if (!res.ok) throw new Error('update failed')
         }
-        setServicos(prev => prev.map(s => s.id === editingId ? { ...s, nome: form.nome, descricao: form.descricao, preco } : s))
+        setserviços(prev => prev.map(s => s.id === editingId ? { ...s, nome: form.nome, descricao: form.descricao, preco } : s))
         toast({ title: 'Serviço atualizado' })
         setIsEditOpen(false)
       } catch {
@@ -103,8 +128,8 @@ export default function Servicos() {
           const json = await res.json()
           serverId = json?.data?.id
         }
-        const id = Math.max(0, ...servicos.map(s => s.id)) + 1
-        setServicos(prev => [...prev, { id, serverId, nome: form.nome, descricao: form.descricao, preco }])
+        const id = Math.max(0, ...serviços.map(s => s.id)) + 1
+        setserviços(prev => [...prev, { id, serverId, nome: form.nome, descricao: form.descricao, preco }])
         toast({ title: 'Serviço criado' })
         setIsCreateOpen(false)
       } catch {
@@ -113,7 +138,7 @@ export default function Servicos() {
     }
   }
   const removeItem = async (id: number) => {
-    const current = servicos.find(s => s.id === id)
+    const current = serviços.find(s => s.id === id)
     const serverId = current?.serverId
     try {
       if (serverId) {
@@ -124,7 +149,7 @@ export default function Servicos() {
           body: JSON.stringify({ id: serverId })
         })
       }
-      setServicos(prev => prev.filter(s => s.id !== id))
+      setserviços(prev => prev.filter(s => s.id !== id))
       toast({ title: 'Serviço removido' })
     } catch {
       toast({ title: 'Falha ao remover no banco' })
@@ -135,7 +160,7 @@ export default function Servicos() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Serviços</h1>
+          <h1 className="text-3xl font-bold tracking-tight">serviços</h1>
           <p className="text-muted-foreground">Gerencie seus serviços oferecidos</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -152,11 +177,11 @@ export default function Servicos() {
                 <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
               </div>
               <div>
-                <Label>Descrição</Label>
+                <Label>DescriÃ§Ã£o</Label>
                 <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
               </div>
               <div>
-                <Label>Preço</Label>
+                <Label>preco</Label>
                 <Input type="number" step="0.01" value={form.preco} onChange={(e) => setForm({ ...form, preco: e.target.value })} />
               </div>
             </div>
@@ -183,7 +208,7 @@ export default function Servicos() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Lista de Serviços</CardTitle>
+          <CardTitle>Lista de serviços</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -191,24 +216,24 @@ export default function Servicos() {
             <TableHeader>
               <TableRow>
                 <TableHead>Serviço</TableHead>
-                <TableHead>Preço</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
+                <TableHead>preco</TableHead>
+                <TableHead className="text-right">AÃ§Ãµes</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredServicos.map((servico) => (
-                <TableRow key={servico.id}>
+              {filteredserviços.map((Serviço) => (
+                <TableRow key={Serviço.id}>
                   <TableCell>
                     <div>
-                      <div className="font-medium">{servico.nome}</div>
-                      <div className="text-sm text-muted-foreground">{servico.descricao}</div>
+                      <div className="font-medium">{Serviço.nome}</div>
+                      <div className="text-sm text-muted-foreground">{Serviço.descricao}</div>
                     </div>
                   </TableCell>
-                  <TableCell>R$ {servico.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
+                  <TableCell>R$ {Serviço.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Dialog open={isEditOpen && editingId === servico.id} onOpenChange={(o) => { if(!o){ setIsEditOpen(false); setEditingId(null) } }}>
-                        <Button aria-label="Editar Serviço" variant="ghost" size="icon" onClick={() => openEdit(servico.id)}><Edit className="w-4 h-4" /></Button>
+                      <Dialog open={isEditOpen && editingId === Serviço.id} onOpenChange={(o) => { if(!o){ setIsEditOpen(false); setEditingId(null) } }}>
+                        <Button aria-label="Editar Serviço" variant="ghost" size="icon" onClick={() => openEdit(Serviço.id)}><Edit className="w-4 h-4" /></Button>
                         <DialogContent>
                           <DialogHeader>
                             <DialogTitle>Editar Serviço</DialogTitle>
@@ -219,14 +244,76 @@ export default function Servicos() {
                               <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
                             </div>
                             <div>
-                              <Label>Descrição</Label>
+                              <Label>DescriÃ§Ã£o</Label>
                               <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
                             </div>
                             <div>
-                              <Label>Preço</Label>
+                              <Label>preco</Label>
                               <Input type="number" step="0.01" value={form.preco} onChange={(e) => setForm({ ...form, preco: e.target.value })} />
                             </div>
                           </div>
+                          {editingId && (
+                            <div className="mt-4 border rounded-md p-3">
+                              <div className="font-medium mb-2">Produtos usados neste serviço</div>
+                              <div className="flex gap-2 items-center mb-2">
+                                <select className="flex-1 border rounded px-2 py-1" value={compSel} onChange={(e) => setCompSel(e.target.value)}>
+                                  {produtos.map(p => <option key={String(p.id)} value={String(p.id)}>{p.name}</option>)}
+                                </select>
+                                <Input className="w-20" type="number" min={1} value={compQty} onChange={(e) => setCompQty(e.target.value)} />
+                                <Input className="w-28" type="number" step="0.01" placeholder="preco" value={compUnit} onChange={(e) => setCompUnit(e.target.value)} />
+                                <Button variant="outline" onClick={async () => {
+                                  const svc = serviços.find(s => s.id === editingId)
+                                  if (!svc?.serverId || !compSel) return
+                                  const headers: Record<string, string> = { 'content-type': 'application/json' }
+                                  const payload = { service_id: svc.serverId, product_id: compSel, quantity: Number(compQty || '1'), unit_price: compUnit ? Number(compUnit) : null }
+                                  try {
+                                    const r = await fetch('/.netlify/functions/service-composition', { method: 'POST', headers, body: JSON.stringify(payload) })
+                                    if (r.ok) {
+                                      const j = await r.json()
+                                      const prod = produtos.find(p => String(p.id) === String(compSel))
+                                      setComp(prev => [...prev, { id: j?.data?.id, product_id: compSel, name: prod?.name || '-', quantity: Number(compQty || '1'), unit_price: compUnit ? Number(compUnit) : null }])
+                                      toast({ title: 'Produto adicionado ao serviço' })
+                                    }
+                                  } catch (e) { toast({ title: 'Falha ao adicionar produto' }) }
+                                }}>Adicionar</Button>
+                              </div>
+                              {comp.length > 0 && (
+                                <div className="overflow-x-auto">
+                                  <Table>
+                                    <TableHeader>
+                                      <TableRow>
+                                        <TableHead>Produto</TableHead>
+                                        <TableHead>Qtd</TableHead>
+                                        <TableHead>Unitário</TableHead>
+                                        <TableHead>Total</TableHead>
+                                        <TableHead></TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {comp.map(item => (
+                                        <TableRow key={String(item.id)}>
+                                          <TableCell>{item.name}</TableCell>
+                                          <TableCell>{item.quantity}</TableCell>
+                                          <TableCell>{item.unit_price != null ? `R$ ${item.unit_price.toFixed(2)}` : '-'}</TableCell>
+                                          <TableCell>{item.unit_price != null ? `R$ ${(item.unit_price * item.quantity).toFixed(2)}` : '-'}</TableCell>
+                                          <TableCell className="text-right">
+                                            <Button variant="ghost" size="icon" onClick={async () => {
+                                              try {
+                                                const r = await fetch('/.netlify/functions/service-composition', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: item.id }) })
+                                                if (r.ok) setComp(prev => prev.filter(x => x.id !== item.id))
+                                              } catch {}
+                                            }}>
+                                              <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                          </TableCell>
+                                        </TableRow>
+                                      ))}
+                                    </TableBody>
+                                  </Table>
+                                </div>
+                              )}
+                            </div>
+                          )}
                           <DialogFooter>
                             <Button onClick={save}>Salvar</Button>
                           </DialogFooter>
@@ -234,18 +321,18 @@ export default function Servicos() {
                       </Dialog>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button aria-label="Remover Serviço" variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                          <Button aria-label="Remover serviço?" variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Remover serviço?</AlertDialogTitle>
+                            <AlertDialogTitle>Remover serviço??</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Esta ação removerá o serviço da lista e não poderá ser desfeita.
+                              Esta aÃ§Ã£o removerÃ¡ o Serviço da lista e nÃ£o poderÃ¡ ser desfeita.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => removeItem(servico.id)}>Remover</AlertDialogAction>
+                            <AlertDialogAction onClick={() => removeItem(Serviço.id)}>Remover</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -261,3 +348,7 @@ export default function Servicos() {
     </div>
   )
 }
+
+
+
+
