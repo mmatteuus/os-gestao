@@ -559,7 +559,7 @@ export default function OrdensServico() {
                       />
                     </div>
                     
-                    <Button className="w-full">
+                    <Button className="w-full" onClick={async () => { if (!selectedOS) return\r\n                      try {\r\n                        const headers: Record<string, string> = { 'content-type': 'application/json' }\r\n                        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined\r\n                        if (key) headers['X-API-Key'] = key\r\n                        const payload = {\r\n                          id: selectedOS.id,\r\n                          notes: selectedOS.observacoes || null,\r\n                          defects: selectedOS.defeitos || null,\r\n                          resolution: selectedOS.resolucao || null,\r\n                        }\r\n                        const res = await fetch('/.netlify/functions/orders', { method: 'PATCH', headers, body: JSON.stringify(payload) })\r\n                        if (res.ok) {\r\n                          setOrdens(prev => prev.map(o => o.id === selectedOS.id ? { ...o, observacoes: selectedOS.observacoes, defeitos: selectedOS.defeitos, resolucao: selectedOS.resolucao } : o))\r\n                        }\r\n                      } catch {} }}>
                       Salvar Alterações
                     </Button>
                   </CardContent>
@@ -572,6 +572,7 @@ export default function OrdensServico() {
     </div>
   )
 }
+
 
 
 
