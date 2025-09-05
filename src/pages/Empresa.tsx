@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Building2, Upload, Save } from "lucide-react"
+import { toast } from "@/hooks/use-toast"
 
 export default function Empresa() {
   return (
@@ -13,7 +14,9 @@ export default function Empresa() {
           <h1 className="text-3xl font-bold tracking-tight">Empresa</h1>
           <p className="text-muted-foreground">Configure os dados da sua empresa</p>
         </div>
-        <Button><Save className="w-4 h-4 mr-2" />Salvar Alterações</Button>
+        <Button onClick={() => toast({ title: 'Configurações salvas', description: 'Dados armazenados (mock) para demonstração.' })}>
+          <Save className="w-4 h-4 mr-2" />Salvar Alterações
+        </Button>
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

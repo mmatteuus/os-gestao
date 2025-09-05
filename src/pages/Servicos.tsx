@@ -4,11 +4,18 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Plus, Search, Edit, Trash2 } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { supabase } from "@/integrations/supabase/client"
 import { toast } from "@/hooks/use-toast"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+
+type Servico = {
+  id: number
+  serverId?: number | string
+  nome: string
+  descricao: string
+  preco: number
+}
 
 export default function Servicos() {
   const [searchTerm, setSearchTerm] = useState("")
@@ -17,28 +24,27 @@ export default function Servicos() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState({ nome: "", descricao: "", preco: "" })
   
-  const [servicos, setServicos] = useState([
+  const [servicos, setServicos] = useState<Servico[]>([
     { id: 1, nome: "Manutenção de Notebook", descricao: "Limpeza e formatação", preco: 120.00 },
     { id: 2, nome: "Instalação de Software", descricao: "Instalação e configuração", preco: 80.00 },
     { id: 3, nome: "Recuperação de Dados", descricao: "Recuperação de HD danificado", preco: 350.00 }
   ])
 
-  // Carrega serviços do banco via Supabase (se configurado)
+  // Carrega serviços via Netlify Function (Neon)
   useEffect(() => {
-    const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-    const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-    if (!url || !key) return
-    ;(async () => {
+    (async () => {
       try {
-        const { data, error } = await supabase
-          .from('services')
-          .select('id,name,description,price,created_at')
-          .order('created_at', { ascending: false })
-          .limit(100)
-        if (error) throw error
-        if (data) {
-          const mapped = data.map((s, idx) => ({
+        const headers: Record<string, string> = {}
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/services', { headers })
+        if (!res.ok) return
+        const json = await res.json()
+        const data = (json?.data || []) as Array<{ id: string | number, name: string, description?: string | null, price?: number | null }>
+        if (data.length) {
+          const mapped: Servico[] = data.map((s, idx) => ({
             id: idx + 1,
+            serverId: s.id,
             nome: s.name,
             descricao: s.description ?? '',
             preco: s.price ?? 0,
@@ -46,7 +52,8 @@ export default function Servicos() {
           setServicos(mapped)
         }
       } catch (err) {
-        console.warn('Falha ao carregar serviços do Supabase', err)
+        // Silencia em dev se a function não estiver rodando
+        if (import.meta.env.DEV) console.warn('Falha ao carregar serviços (functions)', err)
       }
     })()
   }, [])
@@ -63,21 +70,75 @@ export default function Servicos() {
     setEditingId(id)
     setIsEditOpen(true)
   }
-  const save = () => {
+
+  const save = async () => {
     const preco = parseFloat(form.preco || '0')
     if (!form.nome.trim()) return toast({ title: 'Nome obrigatório' })
     if (editingId) {
-      setServicos(prev => prev.map(s => s.id === editingId ? { ...s, nome: form.nome, descricao: form.descricao, preco } : s))
-      toast({ title: 'Serviço atualizado' })
-      setIsEditOpen(false)
+      const current = servicos.find(s => s.id === editingId)
+      const serverId = (current as any)?.serverId
+      try {
+        if (serverId) {
+          const headers: Record<string, string> = { 'content-type': 'application/json' }
+          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+          if (key) headers['X-API-Key'] = key
+          const res = await fetch('/.netlify/functions/services', {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({ id: serverId, name: form.nome, description: form.descricao, price: preco })
+          })
+          if (!res.ok) throw new Error('update failed')
+        }
+        setServicos(prev => prev.map(s => s.id === editingId ? { ...s, nome: form.nome, descricao: form.descricao, preco } : s))
+        toast({ title: 'Serviço atualizado' })
+        setIsEditOpen(false)
+      } catch {
+        toast({ title: 'Falha ao atualizar no banco' })
+      }
     } else {
-      const id = Math.max(0, ...servicos.map(s => s.id)) + 1
-      setServicos(prev => [...prev, { id, nome: form.nome, descricao: form.descricao, preco }])
-      toast({ title: 'Serviço criado' })
-      setIsCreateOpen(false)
+      try {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/services', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ name: form.nome, description: form.descricao, price: preco })
+        })
+        let serverId: string | number | undefined
+        if (res.ok) {
+          const json = await res.json()
+          serverId = json?.data?.id
+        }
+        const id = Math.max(0, ...servicos.map(s => s.id)) + 1
+        setServicos(prev => [...prev, { id, serverId, nome: form.nome, descricao: form.descricao, preco }])
+        toast({ title: 'Serviço criado' })
+        setIsCreateOpen(false)
+      } catch {
+        toast({ title: 'Falha ao criar no banco' })
+      }
     }
   }
-  const removeItem = (id: number) => { setServicos(prev => prev.filter(s => s.id !== id)); toast({ title: 'Serviço removido' }) }
+  const removeItem = async (id: number) => {
+    const current = servicos.find(s => s.id === id)
+    const serverId = (current as any)?.serverId
+    try {
+      if (serverId) {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        await fetch('/.netlify/functions/services', {
+          method: 'DELETE',
+          headers,
+          body: JSON.stringify({ id: serverId })
+        })
+      }
+      setServicos(prev => prev.filter(s => s.id !== id))
+      toast({ title: 'Serviço removido' })
+    } catch {
+      toast({ title: 'Falha ao remover no banco' })
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -86,7 +147,33 @@ export default function Servicos() {
           <h1 className="text-3xl font-bold tracking-tight">Serviços</h1>
           <p className="text-muted-foreground">Gerencie seus serviços oferecidos</p>
         </div>
-        <Button><Plus className="w-4 h-4 mr-2" />Novo Serviço</Button>
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo Serviço</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Novo Serviço</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <Label>Nome</Label>
+                <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+              </div>
+              <div>
+                <Label>Descrição</Label>
+                <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+              </div>
+              <div>
+                <Label>Preço</Label>
+                <Input type="number" step="0.01" value={form.preco} onChange={(e) => setForm({ ...form, preco: e.target.value })} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button onClick={save}>Salvar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card>
@@ -129,8 +216,45 @@ export default function Servicos() {
                   <TableCell>R$ {servico.preco.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon"><Edit className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                      <Dialog open={isEditOpen && editingId === servico.id} onOpenChange={(o) => { if(!o){ setIsEditOpen(false); setEditingId(null) } }}>
+                        <Button aria-label="Editar Serviço" variant="ghost" size="icon" onClick={() => openEdit(servico.id)}><Edit className="w-4 h-4" /></Button>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Editar Serviço</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-3">
+                            <div>
+                              <Label>Nome</Label>
+                              <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+                            </div>
+                            <div>
+                              <Label>Descrição</Label>
+                              <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+                            </div>
+                            <div>
+                              <Label>Preço</Label>
+                              <Input type="number" step="0.01" value={form.preco} onChange={(e) => setForm({ ...form, preco: e.target.value })} />
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button onClick={save}>Salvar</Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button aria-label="Remover Serviço" variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remover serviço?</AlertDialogTitle>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => removeItem(servico.id)}>Remover</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </TableCell>
                 </TableRow>

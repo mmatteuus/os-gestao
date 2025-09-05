@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Search, Edit, Trash2, Phone, Mail, MapPin } from "lucide-react"
+import { toast } from "@/hooks/use-toast"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 export default function Prestadores() {
@@ -44,7 +45,9 @@ export default function Prestadores() {
           <h1 className="text-3xl font-bold tracking-tight">Prestadores</h1>
           <p className="text-muted-foreground">Gerencie seus prestadores de serviço</p>
         </div>
-        <Button><Plus className="w-4 h-4 mr-2" />Novo Prestador</Button>
+        <Button onClick={() => toast({ title: 'Novo Prestador', description: 'Tela de cadastro em construção.' })}>
+          <Plus className="w-4 h-4 mr-2" />Novo Prestador
+        </Button>
       </div>
 
       <Card>
@@ -137,8 +140,8 @@ export default function Prestadores() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon"><Edit className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => toast({ title: 'Editar Prestador', description: 'Funcionalidade em construção.' })}><Edit className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => toast({ title: 'Remover Prestador', description: 'Funcionalidade em construção.' })}><Trash2 className="w-4 h-4" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>

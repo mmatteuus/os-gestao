@@ -57,11 +57,11 @@ export default function Relatorios() {
           <p className="text-muted-foreground">Análises e relatórios do seu negócio</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => toast({ title: 'Filtros', description: 'Funcionalidade em construção.' })}>
             <Filter className="w-4 h-4 mr-2" />
             Filtros
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => toast({ title: 'Período', description: 'Seleção de período em breve.' })}>
             <Calendar className="w-4 h-4 mr-2" />
             Período
           </Button>

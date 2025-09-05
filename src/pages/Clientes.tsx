@@ -20,13 +20,30 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { supabase } from "@/integrations/supabase/client"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { toast } from "@/hooks/use-toast"
+
+type Cliente = {
+  id: number
+  serverId?: number | string
+  nome: string
+  cpf_cnpj: string
+  endereco: string
+  telefone: string
+  email: string
+  ordensAtivas: number
+}
 
 export default function Clientes() {
   const [searchTerm, setSearchTerm] = useState("")
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [form, setForm] = useState({ nome: "", cpf_cnpj: "", endereco: "", telefone: "", email: "" })
 
-  // Mock data inicial; será substituída por dados do banco se disponível
-  const [clientes, setClientes] = useState([
+  const [clientes, setClientes] = useState<Cliente[]>([
     {
       id: 1,
       nome: "João Silva",
@@ -35,69 +52,24 @@ export default function Clientes() {
       telefone: "(11) 99999-9999",
       email: "joao@email.com",
       ordensAtivas: 2
-    },
-    {
-      id: 2,
-      nome: "Maria Santos Ltda",
-      cpf_cnpj: "12.345.678/0001-90",
-      endereco: "Av. Principal, 456 - Comercial",
-      telefone: "(11) 88888-8888",
-      email: "contato@mariasantos.com.br",
-      ordensAtivas: 0
-    },
-    {
-      id: 3,
-      nome: "Pedro Lima",
-      cpf_cnpj: "987.654.321-00",
-      endereco: "Rua da Paz, 789 - Jardim",
-      telefone: "(11) 77777-7777",
-      email: "pedro.lima@email.com",
-      ordensAtivas: 1
     }
   ])
 
-  // Carrega clientes do banco via Supabase (se configurado)
-  useEffect(() => {
-    const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-    const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-    if (!url || !key) return
-    ;(async () => {
-      try {
-        const { data, error } = await supabase
-          .from('clients')
-          .select('id,name,email,phone,address,created_at')
-          .order('created_at', { ascending: false })
-          .limit(100)
-        if (error) throw error
-        if (data) {
-          const mapped = data.map((c, idx) => ({
-            id: idx + 1,
-            nome: c.name ?? '-',
-            cpf_cnpj: '-',
-            endereco: c.address ?? '-',
-            telefone: c.phone ?? '-',
-            email: c.email ?? '-',
-            ordensAtivas: 0,
-          }))
-          setClientes(mapped)
-        }
-      } catch (err) {
-        console.warn('Falha ao carregar clientes do Supabase', err)
-      }
-    })()
-  }, [])
-
-  // Tenta também via Netlify Function (Neon)
+  // Carrega clientes via Netlify Function (Neon)
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/clients')
+        const headers: Record<string, string> = {}
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/clients', { headers })
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, name?: string | null, email?: string | null, phone?: string | null, address?: string | null }>
         if (data.length) {
-          const mapped = data.map((c, idx) => ({
+          const mapped: Cliente[] = data.map((c, idx) => ({
             id: idx + 1,
+            serverId: c.id,
             nome: c.name ?? '-',
             cpf_cnpj: '-',
             endereco: c.address ?? '-',
@@ -107,9 +79,7 @@ export default function Clientes() {
           }))
           setClientes(mapped)
         }
-      } catch (err) {
-        // ignore silently
-      }
+      } catch {}
     })()
   }, [])
 
@@ -123,6 +93,64 @@ export default function Clientes() {
     return doc.length === 14 ? "CNPJ" : "CPF"
   }
 
+  const openCreate = () => { setForm({ nome: "", cpf_cnpj: "", endereco: "", telefone: "", email: "" }); setEditingId(null); setIsCreateOpen(true) }
+  const openEdit = (id: number) => {
+    const c = clientes.find(c => c.id === id)
+    if (!c) return
+    setForm({ nome: c.nome, cpf_cnpj: c.cpf_cnpj, endereco: c.endereco, telefone: c.telefone, email: c.email })
+    setEditingId(id)
+    setIsEditOpen(true)
+  }
+
+  const save = async () => {
+    if (!form.nome.trim()) return toast({ title: 'Nome é obrigatório' })
+    const payload = { name: form.nome, email: form.email || null, phone: form.telefone || null, address: form.endereco || null }
+    if (editingId) {
+      const current = clientes.find(c => c.id === editingId)
+      const serverId = (current as any)?.serverId
+      try {
+        if (serverId) {
+          const headers: Record<string, string> = { 'content-type': 'application/json' }
+          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+          if (key) headers['X-API-Key'] = key
+          const res = await fetch('/.netlify/functions/clients', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
+          if (!res.ok) throw new Error('update failed')
+        }
+        setClientes(prev => prev.map(c => c.id === editingId ? { ...c, nome: form.nome, endereco: form.endereco, telefone: form.telefone, email: form.email } : c))
+        toast({ title: 'Cliente atualizado' })
+        setIsEditOpen(false)
+      } catch { toast({ title: 'Falha ao atualizar no banco' }) }
+    } else {
+      try {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/clients', { method: 'POST', headers, body: JSON.stringify(payload) })
+        let serverId: string | number | undefined
+        if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
+        const id = Math.max(0, ...clientes.map(c => c.id)) + 1
+        setClientes(prev => [...prev, { id, serverId, nome: form.nome, cpf_cnpj: form.cpf_cnpj || '-', endereco: form.endereco, telefone: form.telefone, email: form.email, ordensAtivas: 0 }])
+        toast({ title: 'Cliente criado' })
+        setIsCreateOpen(false)
+      } catch { toast({ title: 'Falha ao criar no banco' }) }
+    }
+  }
+
+  const removeItem = async (id: number) => {
+    const current = clientes.find(c => c.id === id)
+    const serverId = (current as any)?.serverId
+    try {
+      if (serverId) {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        await fetch('/.netlify/functions/clients', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
+      }
+      setClientes(prev => prev.filter(c => c.id !== id))
+      toast({ title: 'Cliente removido' })
+    } catch { toast({ title: 'Falha ao remover no banco' }) }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -132,10 +160,42 @@ export default function Clientes() {
           <p className="text-muted-foreground">Gerencie seus clientes</p>
         </div>
         
-        <Button>
-          <Plus className="w-4 h-4 mr-2" />
-          Novo Cliente
-        </Button>
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openCreate}>
+              <Plus className="w-4 h-4 mr-2" />
+              Novo Cliente
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Novo Cliente</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <Label>Nome</Label>
+                <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label>Email</Label>
+                  <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Telefone</Label>
+                  <Input value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <Label>Endereço</Label>
+                <Input value={form.endereco} onChange={(e) => setForm({ ...form, endereco: e.target.value })} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button onClick={save}>Salvar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Filters */}
@@ -238,12 +298,55 @@ export default function Clientes() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon">
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      <Dialog open={isEditOpen && editingId === cliente.id} onOpenChange={(o)=>{ if(!o){ setIsEditOpen(false); setEditingId(null)} }}>
+                        <Button aria-label="Editar Cliente" variant="ghost" size="icon" onClick={() => openEdit(cliente.id)}>
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Editar Cliente</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-3">
+                            <div>
+                              <Label>Nome</Label>
+                              <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <Label>Email</Label>
+                                <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                              </div>
+                              <div>
+                                <Label>Telefone</Label>
+                                <Input value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
+                              </div>
+                            </div>
+                            <div>
+                              <Label>Endereço</Label>
+                              <Input value={form.endereco} onChange={(e) => setForm({ ...form, endereco: e.target.value })} />
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button onClick={save}>Salvar</Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button aria-label="Remover Cliente" variant="ghost" size="icon">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remover cliente?</AlertDialogTitle>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => removeItem(cliente.id)}>Remover</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </TableCell>
                 </TableRow>

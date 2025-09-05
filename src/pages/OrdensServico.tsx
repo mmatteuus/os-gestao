@@ -1,14 +1,15 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Plus, Search, Eye, Edit, ExternalLink, FileText, CheckCircle } from "lucide-react"
+import { Plus, Search, Eye, Edit, ExternalLink, FileText, CheckCircle, Trash2, Save } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog"
+import { Table as UiTable, TableBody as UiTableBody, TableCell as UiTableCell, TableHead as UiTableHead, TableHeader as UiTableHeader, TableRow as UiTableRow } from "@/components/ui/table"
 import { useAuth } from "@/contexts/AuthContext"
 
 interface OrdemServico {
@@ -32,6 +33,8 @@ export default function OrdensServico() {
   const [selectedOS, setSelectedOS] = useState<OrdemServico | null>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const { hasPermission } = useAuth()
+  const [itens, setItens] = useState<Array<{ id: number|string, descricao: string, quantidade: number, unitario: number, total: number }>>([])
+  const [editMap, setEditMap] = useState<Record<string, { quantidade: number, unitario: number }>>({})
   
   const [ordens, setOrdens] = useState<OrdemServico[]>([
     { 
@@ -125,15 +128,50 @@ export default function OrdensServico() {
     return <Badge variant={variants[tipo as keyof typeof variants]}>{labels[tipo as keyof typeof labels]}</Badge>
   }
 
-  const updateStatusServico = (id: number, novoStatus: string) => {
+  const updateStatusServico = async (id: number, novoStatus: string) => {
     setOrdens(prev => prev.map(o => o.id === id ? { ...o, statusServico: novoStatus } : o))
     if (selectedOS?.id === id) setSelectedOS({ ...selectedOS, statusServico: novoStatus })
+    try {
+      await fetch('/.netlify/functions/orders', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, status_service: novoStatus })
+      })
+    } catch (err) {
+      if (import.meta.env.DEV) console.warn('Falha ao atualizar status do serviço', err)
+    }
   }
 
   const viewOSDetails = (os: OrdemServico) => {
     setSelectedOS(os)
     setIsDialogOpen(true)
   }
+
+  useEffect(() => {
+    (async () => {
+      if (!selectedOS?.id) return
+      try {
+        const headers: Record<string, string> = {}
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/order-items?order_id=' + selectedOS.id, { headers })
+        if (!res.ok) return
+        const json = await res.json()
+        const rows = (json?.data || []) as Array<{ id: number|string, product_name?: string|null, service_name?: string|null, quantity: number, unit_price: number, total_price: number }>
+        const mapped = rows.map(r => ({
+          id: r.id,
+          descricao: r.product_name || r.service_name || 'Item',
+          quantidade: r.quantity,
+          unitario: r.unit_price,
+          total: r.total_price,
+        }))
+        setItens(mapped)
+        const em: Record<string, { quantidade: number, unitario: number }> = {}
+        mapped.forEach(m => { em[String(m.id)] = { quantidade: m.quantidade, unitario: m.unitario } })
+        setEditMap(em)
+      } catch {}
+    })()
+  }, [selectedOS?.id])
 
   return (
     <div className="space-y-6">
@@ -142,7 +180,44 @@ export default function OrdensServico() {
           <h1 className="text-3xl font-bold tracking-tight">Ordens de Serviço</h1>
           <p className="text-muted-foreground">Gerencie suas ordens de serviço</p>
         </div>
-        <Button><Plus className="w-4 h-4 mr-2" />Nova OS</Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button><Plus className="w-4 h-4 mr-2" />Nova OS</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Criar Nova OS</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <Label>Descrição</Label>
+              <Input placeholder="Descrição da OS" id="os-desc" />
+            </div>
+            <DialogFooter>
+              <Button onClick={async () => {
+                const desc = (document.getElementById('os-desc') as HTMLInputElement)?.value || ''
+                try {
+                  const headers: Record<string, string> = { 'content-type': 'application/json' }
+                  const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+                  if (key) headers['X-API-Key'] = key
+                  const res = await fetch('/.netlify/functions/orders', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ description: desc })
+                  })
+                  let createdId: number | undefined
+                  if (res.ok) {
+                    const json = await res.json()
+                    createdId = Number(json?.data?.id)
+                  }
+                  const id = Math.max(0, ...ordens.map(o => o.id)) + 1
+                  setOrdens(prev => [...prev, { id, cliente: 'Novo Cliente', status: 'Em Andamento', statusServico: 'Executando', statusPagamento: 'Pendente', data_abertura: new Date().toISOString(), total: 0, tipo: 'servico', observacoes: '', defeitos: '', resolucao: '' }])
+                } catch (e) {
+                  if (import.meta.env.DEV) console.warn('Falha ao criar OS', e)
+                }
+              }}>Criar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card>
@@ -256,7 +331,7 @@ export default function OrdensServico() {
                         <Eye className="w-4 h-4" />
                       </Button>
                       {hasPermission('edit_orders') && (
-                        <Button variant="ghost" size="icon">
+                        <Button variant="ghost" size="icon" onClick={() => console.info('Edição de OS em construção')}>
                           <Edit className="w-4 h-4" />
                         </Button>
                       )}
@@ -276,7 +351,7 @@ export default function OrdensServico() {
                           </SelectContent>
                         </Select>
                       )}
-                      <Button variant="ghost" size="icon">
+                      <Button variant="ghost" size="icon" onClick={() => window.open(`/publico?q=${ordem.id}`, '_blank')}>
                         <ExternalLink className="w-4 h-4" />
                       </Button>
                     </div>
@@ -345,6 +420,109 @@ export default function OrdensServico() {
                   </CardContent>
                 </Card>
               </div>
+
+              {/* Itens da OS */}
+              <Card>
+                <CardHeader className="pb-3 flex items-center justify-between">
+                  <CardTitle className="text-lg">Itens da OS</CardTitle>
+                    <Button variant="outline" size="sm" onClick={async () => {
+                      if (!selectedOS?.id) return
+                      try {
+                        const headers: Record<string, string> = { 'content-type': 'application/json' }
+                        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+                        if (key) headers['X-API-Key'] = key
+                        const res = await fetch('/.netlify/functions/orders', { method: 'PATCH', headers, body: JSON.stringify({ id: selectedOS.id, action: 'recalc' }) })
+                        if (res.ok) {
+                          const json = await res.json()
+                          const total = json?.data?.total_value ?? selectedOS.total
+                          setSelectedOS({ ...selectedOS, total })
+                        }
+                      } catch {}
+                    }}>Recalcular Total</Button>
+                </CardHeader>
+                <CardContent>
+                  {itens.length === 0 ? (
+                    <div className="text-sm text-muted-foreground">Nenhum item lançado</div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <UiTable>
+                        <UiTableHeader>
+                          <UiTableRow>
+                            <UiTableHead>Descrição</UiTableHead>
+                            <UiTableHead>Qtd</UiTableHead>
+                            <UiTableHead>Unitário</UiTableHead>
+                            <UiTableHead>Total</UiTableHead>
+                            <UiTableHead className="text-right">Ações</UiTableHead>
+                          </UiTableRow>
+                        </UiTableHeader>
+                        <UiTableBody>
+                          {itens.map((it) => (
+                            <UiTableRow key={it.id}>
+                              <UiTableCell>{it.descricao}</UiTableCell>
+                              <UiTableCell className="w-24">
+                                <Input
+                                  type="number"
+                                  value={editMap[String(it.id)]?.quantidade ?? it.quantidade}
+                                  onChange={(e) => setEditMap(prev => ({ ...prev, [String(it.id)]: { quantidade: Number(e.target.value || 0), unitario: prev[String(it.id)]?.unitario ?? it.unitario } }))}
+                                />
+                              </UiTableCell>
+                              <UiTableCell className="w-32">
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  value={editMap[String(it.id)]?.unitario ?? it.unitario}
+                                  onChange={(e) => setEditMap(prev => ({ ...prev, [String(it.id)]: { quantidade: prev[String(it.id)]?.quantidade ?? it.quantidade, unitario: Number(e.target.value || 0) } }))}
+                                />
+                              </UiTableCell>
+                              <UiTableCell>R$ {it.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</UiTableCell>
+                              <UiTableCell className="text-right">
+                                <div className="flex justify-end gap-2">
+                                  <Button variant="outline" size="sm" onClick={async () => {
+                                    try {
+                                      const payload = editMap[String(it.id)] || { quantidade: it.quantidade, unitario: it.unitario }
+                                      const headers: Record<string, string> = { 'content-type': 'application/json' }
+                                      const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+                                      if (key) headers['X-API-Key'] = key
+                                      await fetch('/.netlify/functions/order-items', {
+                                        method: 'PATCH',
+                                        headers,
+                                        body: JSON.stringify({ id: it.id, quantity: payload.quantidade, unit_price: payload.unitario })
+                                      })
+                                      // refresh list
+                                      const hdr: Record<string, string> = {}
+                                      if (key) hdr['X-API-Key'] = key
+                                      const res = await fetch('/.netlify/functions/order-items?order_id=' + selectedOS?.id, { headers: hdr })
+                                      if (res.ok) {
+                                        const json = await res.json()
+                                        const rows = (json?.data || []) as Array<{ id: number|string, product_name?: string|null, service_name?: string|null, quantity: number, unit_price: number, total_price: number }>
+                                        const mapped = rows.map(r => ({ id: r.id, descricao: r.product_name || r.service_name || 'Item', quantidade: r.quantity, unitario: r.unit_price, total: r.total_price }))
+                                        setItens(mapped)
+                                      }
+                                    } catch {}
+                                  }}>
+                                    <Save className="w-4 h-4 mr-1" /> Salvar
+                                  </Button>
+                                  <Button variant="ghost" size="icon" onClick={async () => {
+                                    try {
+                                      const headers: Record<string, string> = { 'content-type': 'application/json' }
+                                      const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+                                      if (key) headers['X-API-Key'] = key
+                                      await fetch('/.netlify/functions/order-items', { method: 'DELETE', headers, body: JSON.stringify({ id: it.id }) })
+                                      setItens(prev => prev.filter(x => x.id !== it.id))
+                                    } catch {}
+                                  }}>
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </UiTableCell>
+                            </UiTableRow>
+                          ))}
+                        </UiTableBody>
+                      </UiTable>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
               {/* Defeitos e Resolução */}
               <div className="space-y-4">
@@ -420,6 +598,7 @@ export default function OrdensServico() {
                         id="resolucao"
                         placeholder="Descreva o que foi feito para resolver o problema..."
                         value={selectedOS.resolucao || ''}
+                        onChange={(e) => setSelectedOS(prev => prev ? { ...prev, resolucao: e.target.value } : prev)}
                         rows={3}
                       />
                     </div>

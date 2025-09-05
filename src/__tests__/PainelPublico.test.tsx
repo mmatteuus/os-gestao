@@ -29,6 +29,28 @@ vi.mock('../integrations/supabase/client', () => {
 
 import PainelPublico from '../pages/PainelPublico'
 
+// Mock da Netlify Function (fetch) para evitar erro de URL em JSDOM
+const mockFetchData = {
+  data: [
+    {
+      id: 1,
+      titulo: 'Desenvolvimento de Sistema Web',
+      descricao: 'Criação de sistema de gestão empresarial',
+      total: 2500.0,
+      created_at: '2024-01-15T10:00:00Z',
+      cliente: { nome: 'Empresa ABC Ltda' },
+    },
+  ],
+}
+// @ts-expect-error stub global fetch for tests
+vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+  const url = typeof input === 'string' ? input : input.toString()
+  if (url.includes('/.netlify/functions/search-orders')) {
+    return { ok: true, json: async () => mockFetchData } as Response
+  }
+  return { ok: false, json: async () => ({}) } as Response
+}))
+
 test('PainelPublico returns mock results for a search term', async () => {
   render(
     <MemoryRouter>

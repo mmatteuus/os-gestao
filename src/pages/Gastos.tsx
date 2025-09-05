@@ -5,60 +5,56 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Search, Edit, Trash2, TrendingDown } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { supabase } from "@/integrations/supabase/client"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { toast } from "@/hooks/use-toast"
+
+type Gasto = {
+  id: number
+  serverId?: number | string
+  descricao: string
+  valor: number
+  data: string
+  categoria: string
+  ordem_servico_id: number | null
+}
 
 export default function Gastos() {
   const [searchTerm, setSearchTerm] = useState("")
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [form, setForm] = useState({ descricao: "", valor: "", data: "", categoria: "", ordem_servico_id: "" })
   
-  const [gastos, setGastos] = useState([
-    { 
-      id: 1, 
-      descricao: "Compra de peças", 
-      valor: 450.00, 
-      data: "2024-01-15", 
-      categoria: "Material",
-      ordem_servico_id: 1
-    },
-    { 
-      id: 2, 
-      descricao: "Combustível", 
-      valor: 150.00, 
-      data: "2024-01-14", 
-      categoria: "Transporte",
-      ordem_servico_id: null
-    },
-    { 
-      id: 3, 
-      descricao: "Ferramenta nova", 
-      valor: 280.00, 
-      data: "2024-01-13", 
-      categoria: "Equipamento",
-      ordem_servico_id: null
-    }
+  const [gastos, setGastos] = useState<Gasto[]>([
+    { id: 1, descricao: "Compra de peças", valor: 450.00, data: "2024-01-15", categoria: "Material", ordem_servico_id: 1 }
   ])
 
   // Carrega gastos via Netlify Function (Neon)
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/expenses')
+        const headers: Record<string, string> = {}
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/expenses', { headers })
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, description: string, category: string, expense_date?: string | null, value?: number | null }>
         if (data.length) {
-          const mapped = data.map((e, idx) => ({
+          const mapped: Gasto[] = data.map((e, idx) => ({
             id: idx + 1,
+            serverId: e.id,
             descricao: e.description,
             valor: e.value ?? 0,
             data: e.expense_date ?? new Date().toISOString(),
             categoria: e.category,
-            ordem_servico_id: null as number | null,
+            ordem_servico_id: null,
           }))
           setGastos(mapped)
         }
-      } catch (err) {
-        console.warn('Falha ao buscar gastos (functions)', err)
-      }
+      } catch {}
     })()
   }, [])
 
@@ -71,6 +67,64 @@ export default function Gastos() {
   const gastosGerais = gastos.filter(g => !g.ordem_servico_id)
   const gastosOS = gastos.filter(g => g.ordem_servico_id)
 
+  const openCreate = () => { setForm({ descricao: "", valor: "", data: "", categoria: "", ordem_servico_id: "" }); setEditingId(null); setIsCreateOpen(true) }
+  const openEdit = (id: number) => {
+    const g = gastos.find(g => g.id === id)
+    if (!g) return
+    setForm({ descricao: g.descricao, valor: String(g.valor), data: g.data.substring(0,10), categoria: g.categoria, ordem_servico_id: g.ordem_servico_id ? String(g.ordem_servico_id) : "" })
+    setEditingId(id)
+    setIsEditOpen(true)
+  }
+
+  const save = async () => {
+    if (!form.descricao.trim() || !form.categoria.trim()) return toast({ title: 'Descrição e categoria são obrigatórias' })
+    const payload = { description: form.descricao, category: form.categoria, expense_date: form.data || null, value: parseFloat(form.valor || '0') }
+    if (editingId) {
+      const current = gastos.find(g => g.id === editingId)
+      const serverId = (current as any)?.serverId
+      try {
+        if (serverId) {
+          const headers: Record<string, string> = { 'content-type': 'application/json' }
+          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+          if (key) headers['X-API-Key'] = key
+          const res = await fetch('/.netlify/functions/expenses', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
+          if (!res.ok) throw new Error('update failed')
+        }
+        setGastos(prev => prev.map(g => g.id === editingId ? { ...g, descricao: form.descricao, categoria: form.categoria, valor: payload.value, data: payload.expense_date ?? g.data } : g))
+        toast({ title: 'Gasto atualizado' })
+        setIsEditOpen(false)
+      } catch { toast({ title: 'Falha ao atualizar no banco' }) }
+    } else {
+      try {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/expenses', { method: 'POST', headers, body: JSON.stringify(payload) })
+        let serverId: string | number | undefined
+        if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
+        const id = Math.max(0, ...gastos.map(g => g.id)) + 1
+        setGastos(prev => [...prev, { id, serverId, descricao: form.descricao, categoria: form.categoria, valor: payload.value, data: payload.expense_date ?? new Date().toISOString(), ordem_servico_id: null }])
+        toast({ title: 'Gasto criado' })
+        setIsCreateOpen(false)
+      } catch { toast({ title: 'Falha ao criar no banco' }) }
+    }
+  }
+
+  const removeItem = async (id: number) => {
+    const current = gastos.find(g => g.id === id)
+    const serverId = (current as any)?.serverId
+    try {
+      if (serverId) {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        await fetch('/.netlify/functions/expenses', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
+      }
+      setGastos(prev => prev.filter(g => g.id !== id))
+      toast({ title: 'Gasto removido' })
+    } catch { toast({ title: 'Falha ao remover no banco' }) }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
@@ -78,7 +132,39 @@ export default function Gastos() {
           <h1 className="text-3xl font-bold tracking-tight">Gastos</h1>
           <p className="text-muted-foreground">Controle seus gastos e despesas</p>
         </div>
-        <Button><Plus className="w-4 h-4 mr-2" />Novo Gasto</Button>
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo Gasto</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Novo Gasto</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <Label>Descrição</Label>
+                <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label>Categoria</Label>
+                  <Input value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value })} />
+                </div>
+                <div>
+                  <Label>Valor</Label>
+                  <Input type="number" step="0.01" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
+                </div>
+              </div>
+              <div>
+                <Label>Data</Label>
+                <Input type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button onClick={save}>Salvar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card>
@@ -158,8 +244,51 @@ export default function Gastos() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon"><Edit className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                      <Dialog open={isEditOpen && editingId === gasto.id} onOpenChange={(o)=>{ if(!o){ setIsEditOpen(false); setEditingId(null) } }}>
+                        <Button aria-label="Editar Gasto" variant="ghost" size="icon" onClick={() => openEdit(gasto.id)}><Edit className="w-4 h-4" /></Button>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>Editar Gasto</DialogTitle>
+                          </DialogHeader>
+                          <div className="space-y-3">
+                            <div>
+                              <Label>Descrição</Label>
+                              <Input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <Label>Categoria</Label>
+                                <Input value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value })} />
+                              </div>
+                              <div>
+                                <Label>Valor</Label>
+                                <Input type="number" step="0.01" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
+                              </div>
+                            </div>
+                            <div>
+                              <Label>Data</Label>
+                              <Input type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} />
+                            </div>
+                          </div>
+                          <DialogFooter>
+                            <Button onClick={save}>Salvar</Button>
+                          </DialogFooter>
+                        </DialogContent>
+                      </Dialog>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button aria-label="Remover Gasto" variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remover gasto?</AlertDialogTitle>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => removeItem(gasto.id)}>Remover</AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </TableCell>
                 </TableRow>

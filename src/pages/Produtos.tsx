@@ -44,7 +44,10 @@ export default function Produtos() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/products')
+        const headers: Record<string, string> = {}
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
+        const res = await fetch('/.netlify/functions/products', { headers })
         if (!res.ok) throw new Error('fail')
         const json = await res.json()
         const data = (json?.data || []) as ServerProduct[]
@@ -86,9 +89,12 @@ export default function Produtos() {
       const serverId = (current as Produto | undefined)?.serverId
       try {
         if (serverId) {
+          const headers: Record<string, string> = { 'content-type': 'application/json' }
+          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+          if (key) headers['X-API-Key'] = key
           const res = await fetch('/.netlify/functions/products', {
             method: 'PUT',
-            headers: { 'content-type': 'application/json' },
+            headers,
             body: JSON.stringify({ id: serverId, name: form.nome, description: form.descricao, price: preco })
           })
           if (!res.ok) throw new Error('update failed')
@@ -101,9 +107,12 @@ export default function Produtos() {
       }
     } else {
       try {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
         const res = await fetch('/.netlify/functions/products', {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers,
           body: JSON.stringify({ name: form.nome, description: form.descricao, price: preco, stock: 0 })
         })
         let serverId: string | number | undefined
@@ -126,9 +135,12 @@ export default function Produtos() {
   const serverId = (current as Produto | undefined)?.serverId
     try {
       if (serverId) {
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+        if (key) headers['X-API-Key'] = key
         await fetch('/.netlify/functions/products', {
           method: 'DELETE',
-          headers: { 'content-type': 'application/json' },
+          headers,
           body: JSON.stringify({ id: serverId })
         })
       }
@@ -232,7 +244,7 @@ export default function Produtos() {
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <Dialog open={isEditOpen && editingId === produto.id} onOpenChange={(o) => { if(!o){ setIsEditOpen(false); setEditingId(null) } }}>
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(produto.id)}><Edit className="w-4 h-4" /></Button>
+                          <Button aria-label="Editar Produto" variant="ghost" size="icon" onClick={() => openEdit(produto.id)}><Edit className="w-4 h-4" /></Button>
                           <DialogContent>
                             <DialogHeader>
                               <DialogTitle>Editar Produto</DialogTitle>
@@ -264,7 +276,7 @@ export default function Produtos() {
                         </Dialog>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
+                          <Button aria-label="Remover Produto" variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
                             <AlertDialogHeader>

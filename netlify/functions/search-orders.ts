@@ -6,6 +6,14 @@ const connectionString = process.env.DATABASE_URL
 
 export const handler: Handler = async (event) => {
   try {
+    // Optional API key check
+    const routeKey = process.env.API_ROUTE_KEY
+    if (routeKey) {
+      const clientKey = event.headers["x-api-key"] || event.headers["X-Api-Key"] || event.headers["x-api-Key"]
+      if (clientKey !== routeKey) {
+        return { statusCode: 401, body: JSON.stringify({ error: "Unauthorized" }) }
+      }
+    }
     if (!connectionString) {
       return {
         statusCode: 500,
@@ -55,7 +63,7 @@ export const handler: Handler = async (event) => {
         select o.id, o.description, o.total_value, o.created_at, c.name as client_name
         from public.orders o
         left join public.clients c on c.id = o.client_id
-        where o.description ilike ${term}
+        where o.description ilike ${term} or c.name ilike ${term}
         order by o.created_at desc
         limit 25
       `
@@ -82,4 +90,3 @@ export const handler: Handler = async (event) => {
 }
 
 export default handler
-

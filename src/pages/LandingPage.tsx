@@ -119,11 +119,11 @@ export default function LandingPage() {
             {hero.subtitle || "Técnico em desenvolvimento de sistemas com suporte presencial e online, manutenção e soluções sob demanda"}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" className="gap-2">
+            <Button size="lg" className="gap-2" onClick={() => document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth' })}>
               <ArrowRight className="w-5 h-5" />
               Peça um Orçamento
             </Button>
-            <Button variant="outline" size="lg" className="gap-2">
+            <Button variant="outline" size="lg" className="gap-2" onClick={() => window.open('tel:+5511999999999')}>
               <Phone className="w-5 h-5" />
               Resolva seu Problema Hoje
             </Button>
@@ -257,10 +257,10 @@ export default function LandingPage() {
               </div>
               
               <div className="flex gap-4 pt-4">
-                <Button variant="outline" size="icon">
+                <Button variant="outline" size="icon" onClick={() => window.open('https://github.com/', '_blank')}>
                   <Github className="w-5 h-5" />
                 </Button>
-                <Button variant="outline" size="icon">
+                <Button variant="outline" size="icon" onClick={() => window.open('https://linkedin.com/', '_blank')}>
                   <Linkedin className="w-5 h-5" />
                 </Button>
               </div>

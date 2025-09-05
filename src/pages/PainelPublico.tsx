@@ -35,7 +35,10 @@ export default function PainelPublico() {
     // 1) Tenta via Netlify Function (Neon)
     try {
       const endpoint = '/.netlify/functions/search-orders?q=' + encodeURIComponent(searchTerm)
-      const res = await fetch(endpoint)
+      const headers: Record<string, string> = {}
+      const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
+      if (key) headers['X-API-Key'] = key
+      const res = await fetch(endpoint, { headers })
       if (res.ok) {
         const json = await res.json()
         const data = (json?.data || []) as OrdemServico[]

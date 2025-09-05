@@ -7,12 +7,16 @@
         "dev": "vite",
         "build": "vite build",
         "build:dev": "vite build --mode development",
+        "build:watch": "vite build --mode development --watch",
         "lint": "eslint .",
         "preview": "vite preview",
         "test": "vitest",
         "test:run": "vitest run",
         "test:ui": "vitest --ui",
-        "dev:public:cf": "concurrently -n VITE,CF -c blue,magenta \"npm:dev\" \".\\\\cloudflared.exe tunnel --no-autoupdate --url http://127.0.0.1:5173\""
+        "db:migrate": "node ./scripts/migrate.js",
+        "dev:public:cf": "concurrently -n VITE,CF -c blue,magenta \"npm:dev\" \".\\\\cloudflared.exe tunnel --no-autoupdate --url http://127.0.0.1:5173\"",
+        "dev:netlify": "npx netlify dev -p 8888 --offline",
+        "dev:public:cf:netlify": "concurrently -n NETLIFY,CF -c green,magenta \"npm:dev:netlify\" \".\\\\cloudflared.exe tunnel --no-autoupdate --url http://127.0.0.1:8888\""
     },
     "dependencies": {
         "@hookform/resolvers": "^3.10.0",
