@@ -87,8 +87,7 @@ export default function Produtos() {
       try {
         if (serverId) {
           const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-          if (key) headers['X-API-Key'] = key
+          
           const res = await fetch('/.netlify/functions/products', {
             method: 'PUT',
             headers,
@@ -132,8 +131,7 @@ export default function Produtos() {
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
+        
         await fetch('/.netlify/functions/products', {
           method: 'DELETE',
           headers,
