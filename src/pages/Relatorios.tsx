@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 export default function Relatorios() {
   const relatorios = [
@@ -124,7 +125,7 @@ export default function Relatorios() {
                   title="Exportar PDF"
                   variant="outline"
                   size="icon"
-                  onClick={() => {
+                  onClick={() => { generatePdfFor(relatorio); return; 
                     try {
                       const doc = new jsPDF({ unit: 'pt', format: 'a4' })
                       const margin = 40
@@ -199,3 +200,4 @@ export default function Relatorios() {
     </div>
   )
 }
+
