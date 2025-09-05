@@ -11,6 +11,7 @@ import {
   Filter
 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
+import jsPDF from 'jspdf'
 
 export default function Relatorios() {
   const relatorios = [
@@ -118,16 +119,57 @@ export default function Relatorios() {
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Visualizar
                 </Button>
-                <Button variant="outline" size="icon" onClick={() => {
-                  const data = { relatorio: relatorio.titulo, geradoEm: new Date().toISOString() }
-                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = `${relatorio.titulo.replaceAll(' ', '_')}.json`
-                  a.click()
-                  URL.revokeObjectURL(url)
-                }}>
+                <Button
+                  aria-label="Exportar PDF"
+                  title="Exportar PDF"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    try {
+                      const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+                      const margin = 40
+                      const lineHeight = 18
+                      let y = margin
+                      // Header
+                      doc.setFont('helvetica', 'bold')
+                      doc.setFontSize(18)
+                      doc.text(relatorio.titulo, margin, y)
+                      y += lineHeight
+                      doc.setFont('helvetica', 'normal')
+                      doc.setFontSize(11)
+                      doc.text(`Tipo: ${relatorio.tipo}`, margin, y)
+                      y += lineHeight
+                      doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, margin, y)
+                      y += lineHeight * 1.5
+                      // Descrição
+                      doc.setFont('helvetica', 'bold')
+                      doc.setFontSize(12)
+                      doc.text('Descrição', margin, y)
+                      y += lineHeight
+                      doc.setFont('helvetica', 'normal')
+                      const desc = doc.splitTextToSize(relatorio.descricao, 515)
+                      doc.text(desc, margin, y)
+                      y += lineHeight * (Array.isArray(desc) ? desc.length : 1) + lineHeight
+                      // Resumo (mock)
+                      doc.setFont('helvetica', 'bold')
+                      doc.text('Resumo', margin, y)
+                      y += lineHeight
+                      doc.setFont('helvetica', 'normal')
+                      const resumo = [
+                        `Indicador 1: OK`,
+                        `Indicador 2: OK`,
+                        `Indicador 3: OK`,
+                      ]
+                      resumo.forEach((t) => { doc.text(t, margin, y); y += lineHeight })
+                      // Save
+                      const filename = `${relatorio.titulo.replace(/\s+/g, '_')}.pdf`
+                      doc.save(filename)
+                    } catch (err) {
+                      console.error('PDF export error', err)
+                      toast({ title: 'Falha ao gerar PDF' })
+                    }
+                  }}
+                >
                   <Download className="w-4 h-4" />
                 </Button>
               </div>
