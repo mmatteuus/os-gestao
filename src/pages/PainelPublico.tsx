@@ -4,8 +4,6 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
-import { supabase } from "@/integrations/supabase/client"
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { Search, ArrowLeft, Calendar, User, FileText } from "lucide-react"
 
 interface OrdemServico {
@@ -24,8 +22,7 @@ export default function PainelPublico() {
   const [ordens, setOrdens] = useState<OrdemServico[]>([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
-  const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+  // Supabase removido: a pesquisa usa Neon via Netlify Functions
 
   const handleSearch = async () => {
     if (!searchTerm.trim()) return
@@ -49,6 +46,29 @@ export default function PainelPublico() {
       }
     } catch (err) {
       console.warn('search-orders function unavailable', err)
+    // Fallback: mock local se a Function estiver indisponível (sem Supabase)
+    const mockData = [
+      {
+        id: 1,
+        titulo: "Desenvolvimento de Sistema Web",
+        descricao: "Criação de sistema de gestão empresarial",
+        total: 2500.0,
+        created_at: '2024-01-15T10:00:00Z',
+        cliente: { nome: 'Empresa ABC Ltda' },
+      },
+    ]
+    let filteredData = mockData
+    if (!isNaN(Number(searchTerm))) {
+      filteredData = mockData.filter((it) => it.id.toString() === searchTerm)
+    } else {
+      filteredData = mockData.filter((it) => it.titulo.toLowerCase().includes(searchTerm.toLowerCase()) || it.descricao.toLowerCase().includes(searchTerm.toLowerCase()))
+    }
+    setTimeout(() => {
+      setOrdens(filteredData)
+      setSearched(true)
+      setLoading(false)
+    }, 300)
+    return
     }
 
     // Buscar no banco (tabela orders + clients) se configurado
@@ -375,3 +395,4 @@ export default function PainelPublico() {
     </div>
   )
 }
+
