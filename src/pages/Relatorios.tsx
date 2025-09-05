@@ -14,6 +14,7 @@ import {
 import { toast } from "@/hooks/use-toast"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { getCompany, loadImageData } from '@/lib/company'
 import { COMPANY, loadImageData } from '@/lib/company'
 
 type Relatorio = {
@@ -28,6 +29,7 @@ async function generatePdfFor(relatorio: Relatorio) {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
     const line = 18
+    const COMPANY = getCompany()
     let y = margin
 
     // Company header
@@ -260,3 +262,5 @@ export default function Relatorios() {
     </div>
   )
 }
+
+

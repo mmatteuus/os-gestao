@@ -1,4 +1,4 @@
-export const COMPANY = {
+export const COMPANY_DEFAULT = {
   name: 'MtsFerreira Tecnologia',
   cnpj: '00.000.000/0000-00',
   phone: '(11) 99999-9999',
@@ -28,3 +28,19 @@ export async function loadImageData(url: string): Promise<string | null> {
   } catch { return null }
 }
 
+export function getCompany() {
+  try {
+    const raw = localStorage.getItem('companySettings')
+    if (!raw) return COMPANY_DEFAULT
+    const obj = JSON.parse(raw)
+    return { ...COMPANY_DEFAULT, ...obj }
+  } catch { return COMPANY_DEFAULT }
+}
+
+export function saveCompany(partial: Partial<ReturnType<typeof getCompany>>) {
+  try {
+    const merged = { ...getCompany(), ...partial }
+    localStorage.setItem('companySettings', JSON.stringify(merged))
+    return merged
+  } catch { return getCompany() }
+}

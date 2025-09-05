@@ -93,6 +93,15 @@ export const handler: Handler = async (event) => {
       return { statusCode: 200, body: JSON.stringify({ data: rows[0] }) }
     }
 
+    if (method === 'DELETE') {
+      if (!requireRole(user, ['master','gerente'])) return { statusCode: 403, body: JSON.stringify({ error: 'forbidden' }) }
+      const body = event.body ? JSON.parse(event.body) : {}
+      const { id } = body
+      if (!id) return { statusCode: 400, body: JSON.stringify({ error: 'id required' }) }
+      await sql`delete from public.orders where id = ${id}`
+      return { statusCode: 204, body: '' }
+    }
+
     return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) }
   } catch (err) {
     console.error('orders function error', err)
