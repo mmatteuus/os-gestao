@@ -7,7 +7,7 @@ import { Plus, Search, Edit, Trash2, Package } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { toast } from "@/hooks/use-toast"
 import { useEffect } from "react"
 
@@ -44,10 +44,7 @@ export default function Produtos() {
   useEffect(() => {
     (async () => {
       try {
-        const headers: Record<string, string> = {}
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
-        const res = await fetch('/.netlify/functions/products', { headers })
+        const res = await fetch('/.netlify/functions/products')
         if (!res.ok) throw new Error('fail')
         const json = await res.json()
         const data = (json?.data || []) as ServerProduct[]
@@ -108,8 +105,7 @@ export default function Produtos() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
+        
         const res = await fetch('/.netlify/functions/products', {
           method: 'POST',
           headers,
@@ -279,9 +275,12 @@ export default function Produtos() {
                           <Button aria-label="Remover Produto" variant="ghost" size="icon"><Trash2 className="w-4 h-4" /></Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Remover produto?</AlertDialogTitle>
-                            </AlertDialogHeader>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remover produto?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta ação removerá o produto da lista e não poderá ser desfeita.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancelar</AlertDialogCancel>
                               <AlertDialogAction onClick={() => removeProduct(produto.id)}>Remover</AlertDialogAction>

@@ -25,10 +25,7 @@ export default function PainelPublico() {
     if (!searchTerm.trim()) return
     setLoading(true)
     try {
-      const headers: Record<string, string> = {}
-      const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-      if (key) headers['X-API-Key'] = key
-      const res = await fetch('/.netlify/functions/search-orders?q=' + encodeURIComponent(searchTerm), { headers })
+      const res = await fetch('/.netlify/functions/search-orders?q=' + encodeURIComponent(searchTerm))
       if (res.ok) {
         const json = await res.json()
         const data = (json?.data || []) as OrdemServico[]
@@ -62,7 +59,9 @@ export default function PainelPublico() {
         setSearchTerm(q)
         setTimeout(() => { handleSearch() }, 0)
       }
-    } catch {}
+    } catch (e) {
+      if (import.meta.env.DEV) console.warn('Falha ao ler parâmetro q', e)
+    }
   }, [])
 
   const formatCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)

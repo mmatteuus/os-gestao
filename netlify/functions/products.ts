@@ -1,20 +1,14 @@
 import { Handler } from "@netlify/functions"
+import { checkApiKey } from "./_auth"
 import { neon } from "@neondatabase/serverless"
 
 const connectionString = process.env.DATABASE_URL
 
 const handler: Handler = async (event) => {
   try {
-    if (!connectionString) {
-      return { statusCode: 500, body: JSON.stringify({ error: "DATABASE_URL not configured" }) }
-    }
-    const routeKey = process.env.API_ROUTE_KEY
-    if (routeKey) {
-      const clientKey = event.headers["x-api-key"] || event.headers["X-Api-Key"] || event.headers["x-api-Key"]
-      if (clientKey !== routeKey) {
-        return { statusCode: 401, body: JSON.stringify({ error: "Unauthorized" }) }
-      }
-    }
+    if (!connectionString) return { statusCode: 500, body: JSON.stringify({ error: "DATABASE_URL not configured" }) }
+    const auth = checkApiKey(event)
+    if (!auth.ok) return auth.res
 
     const sql = neon(connectionString)
     const method = event.httpMethod.toUpperCase()

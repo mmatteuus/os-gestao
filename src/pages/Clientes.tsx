@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { toast } from "@/hooks/use-toast"
 
 type Cliente = {
@@ -59,10 +59,8 @@ export default function Clientes() {
   useEffect(() => {
     (async () => {
       try {
-        const headers: Record<string, string> = {}
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
-        const res = await fetch('/.netlify/functions/clients', { headers })
+        
+        const res = await fetch('/.netlify/functions/clients')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, name?: string | null, email?: string | null, phone?: string | null, address?: string | null }>
@@ -79,7 +77,7 @@ export default function Clientes() {
           }))
           setClientes(mapped)
         }
-      } catch {}
+      } catch (e) { if (import.meta.env.DEV) console.warn('Falha ao carregar clientes', e) }
     })()
   }, [])
 
@@ -107,12 +105,10 @@ export default function Clientes() {
     const payload = { name: form.nome, email: form.email || null, phone: form.telefone || null, address: form.endereco || null }
     if (editingId) {
       const current = clientes.find(c => c.id === editingId)
-      const serverId = (current as any)?.serverId
+      const serverId = current?.serverId
       try {
         if (serverId) {
           const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-          if (key) headers['X-API-Key'] = key
           const res = await fetch('/.netlify/functions/clients', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
           if (!res.ok) throw new Error('update failed')
         }
@@ -123,8 +119,6 @@ export default function Clientes() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
         const res = await fetch('/.netlify/functions/clients', { method: 'POST', headers, body: JSON.stringify(payload) })
         let serverId: string | number | undefined
         if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
@@ -138,12 +132,10 @@ export default function Clientes() {
 
   const removeItem = async (id: number) => {
     const current = clientes.find(c => c.id === id)
-    const serverId = (current as any)?.serverId
+    const serverId = current?.serverId
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
         await fetch('/.netlify/functions/clients', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
       }
       setClientes(prev => prev.filter(c => c.id !== id))
@@ -340,6 +332,9 @@ export default function Clientes() {
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>Remover cliente?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta ação removerá o cliente da lista e não poderá ser desfeita.
+                            </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>

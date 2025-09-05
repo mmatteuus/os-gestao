@@ -54,7 +54,7 @@ tunnel: $tunnelName
 credentials-file: "$credPath"
 ingress:
   - hostname: $hostname
-    service: http://127.0.0.1:5173
+    service: http://127.0.0.1:5174
   - service: http_status:404
 "@
 $yaml | Set-Content -Path $cfgPath -Encoding UTF8
@@ -64,4 +64,3 @@ Write-Host "Tudo pronto!" -ForegroundColor Green
 Write-Host "1) Inicie o Vite:   npm run dev" -ForegroundColor Gray
 Write-Host "2) Em outro terminal: .\\cloudflared.exe tunnel --config .\\.cloudflared\\config.yml run $tunnelName" -ForegroundColor Gray
 Write-Host "URL final: https://$hostname" -ForegroundColor Cyan
-

@@ -35,10 +35,7 @@ export default function Gastos() {
   useEffect(() => {
     (async () => {
       try {
-        const headers: Record<string, string> = {}
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
-        const res = await fetch('/.netlify/functions/expenses', { headers })
+        const res = await fetch('/.netlify/functions/expenses')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, description: string, category: string, expense_date?: string | null, value?: number | null }>
@@ -54,7 +51,7 @@ export default function Gastos() {
           }))
           setGastos(mapped)
         }
-      } catch {}
+      } catch (e) { if (import.meta.env.DEV) console.warn('Falha ao carregar gastos', e) }
     })()
   }, [])
 
@@ -81,12 +78,10 @@ export default function Gastos() {
     const payload = { description: form.descricao, category: form.categoria, expense_date: form.data || null, value: parseFloat(form.valor || '0') }
     if (editingId) {
       const current = gastos.find(g => g.id === editingId)
-      const serverId = (current as any)?.serverId
+      const serverId = current?.serverId
       try {
         if (serverId) {
           const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-          if (key) headers['X-API-Key'] = key
           const res = await fetch('/.netlify/functions/expenses', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
           if (!res.ok) throw new Error('update failed')
         }
@@ -97,8 +92,6 @@ export default function Gastos() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
         const res = await fetch('/.netlify/functions/expenses', { method: 'POST', headers, body: JSON.stringify(payload) })
         let serverId: string | number | undefined
         if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
@@ -112,12 +105,10 @@ export default function Gastos() {
 
   const removeItem = async (id: number) => {
     const current = gastos.find(g => g.id === id)
-    const serverId = (current as any)?.serverId
+    const serverId = current?.serverId
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
         await fetch('/.netlify/functions/expenses', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
       }
       setGastos(prev => prev.filter(g => g.id !== id))

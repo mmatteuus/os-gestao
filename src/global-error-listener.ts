@@ -16,7 +16,11 @@ function showOverlay(msg: string) {
     }
     const now = new Date().toISOString()
     el.innerText = `[${now}] Runtime error:\n\n${msg}`
-  } catch {}
+  } catch (err) {
+    if (import.meta.env.DEV) {
+      console.warn('error overlay failed', err)
+    }
+  }
 }
 
 window.addEventListener('error', (e) => {
@@ -29,4 +33,3 @@ window.addEventListener('unhandledrejection', (e) => {
   const detail = (reason && (reason.stack || reason.message)) || String(reason)
   showOverlay(detail)
 })
-

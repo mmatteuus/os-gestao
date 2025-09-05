@@ -58,7 +58,11 @@ describe('Gastos page - CRUD buttons', () => {
     fireEvent.click(delBtns[delBtns.length - 1])
     fireEvent.click(await screen.findByRole('button', { name: /remover/i }))
     await waitFor(() => {
-      expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('/.netlify/functions/expenses') && (c[1] as any)?.method === 'DELETE')).toBe(true)
+      expect(
+        fetchSpy.mock.calls.some(
+          (c) => String(c[0]).includes('/.netlify/functions/expenses') && (c[1] as RequestInit | undefined)?.method === 'DELETE'
+        )
+      ).toBe(true)
     })
   })
 })

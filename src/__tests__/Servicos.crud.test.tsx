@@ -59,7 +59,11 @@ describe('Serviços page - CRUD buttons', () => {
     fireEvent.click(await screen.findByRole('button', { name: /remover/i }))
     await waitFor(() => {
       // garante que houve tentativa de deletar
-      expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('/.netlify/functions/services') && (c[1] as any)?.method === 'DELETE')).toBe(true)
+      expect(
+        fetchSpy.mock.calls.some(
+          (c) => String(c[0]).includes('/.netlify/functions/services') && (c[1] as RequestInit | undefined)?.method === 'DELETE'
+        )
+      ).toBe(true)
     })
   })
 })

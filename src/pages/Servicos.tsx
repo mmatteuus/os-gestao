@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/hooks/use-toast"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 
 type Servico = {
   id: number
@@ -34,10 +34,7 @@ export default function Servicos() {
   useEffect(() => {
     (async () => {
       try {
-        const headers: Record<string, string> = {}
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
-        const res = await fetch('/.netlify/functions/services', { headers })
+        const res = await fetch('/.netlify/functions/services')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, name: string, description?: string | null, price?: number | null }>
@@ -76,12 +73,10 @@ export default function Servicos() {
     if (!form.nome.trim()) return toast({ title: 'Nome obrigatório' })
     if (editingId) {
       const current = servicos.find(s => s.id === editingId)
-      const serverId = (current as any)?.serverId
+      const serverId = current?.serverId
       try {
         if (serverId) {
           const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-          if (key) headers['X-API-Key'] = key
           const res = await fetch('/.netlify/functions/services', {
             method: 'PUT',
             headers,
@@ -98,8 +93,6 @@ export default function Servicos() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
         const res = await fetch('/.netlify/functions/services', {
           method: 'POST',
           headers,
@@ -121,12 +114,10 @@ export default function Servicos() {
   }
   const removeItem = async (id: number) => {
     const current = servicos.find(s => s.id === id)
-    const serverId = (current as any)?.serverId
+    const serverId = current?.serverId
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const key = import.meta.env.VITE_API_ROUTE_KEY as string | undefined
-        if (key) headers['X-API-Key'] = key
         await fetch('/.netlify/functions/services', {
           method: 'DELETE',
           headers,
@@ -248,6 +239,9 @@ export default function Servicos() {
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>Remover serviço?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta ação removerá o serviço da lista e não poderá ser desfeita.
+                            </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
