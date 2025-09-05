@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -14,41 +15,77 @@ import { toast } from "@/hooks/use-toast"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
+type Relatorio = {
+  titulo: string
+  descricao: string
+  icone: React.ComponentType<{ className?: string }>
+  tipo: 'financeiro' | 'operacional' | 'vendas'
+}
+
+function generatePdfFor(relatorio: Relatorio) {
+  try {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const margin = 40
+    const line = 18
+    let y = margin
+
+    // Cabeçalho
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(18)
+    doc.text(relatorio.titulo, margin, y)
+
+    y += line
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(11)
+    doc.text(`Tipo: ${relatorio.tipo}`, margin, y)
+    y += line
+    doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, margin, y)
+    y += line * 1.5
+
+    // Descrição
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(12)
+    doc.text('Descrição', margin, y)
+    y += line
+    doc.setFont('helvetica', 'normal')
+    const desc = doc.splitTextToSize(relatorio.descricao, 515)
+    doc.text(desc, margin, y)
+    y += line * (Array.isArray(desc) ? desc.length : 1) + line
+
+    // Tabela de resumo (mock)
+    autoTable(doc, {
+      startY: y,
+      head: [[ 'Indicador', 'Valor', 'Observações' ]],
+      body: [
+        ['Registros', '25', '—'],
+        ['Período', 'Último mês', '—'],
+        ['Status', 'Pronto', 'Gerado automaticamente']
+      ],
+      styles: { font: 'helvetica', fontSize: 10 },
+      headStyles: { fillColor: [30, 64, 175] },
+      theme: 'striped',
+      margin: { left: margin, right: margin }
+    })
+
+    const filename = `${relatorio.titulo.replace(/\s+/g, '_')}.pdf`
+    doc.save(filename)
+  } catch (err) {
+    console.error('PDF export error', err)
+    toast({ title: 'Falha ao gerar PDF' })
+  }
+}
+
 export default function Relatorios() {
   const [ativo, setAtivo] = useState<string | null>(null)
-  const relatorios = [
-    {
-      titulo: "Faturamento Mensal",
-      descricao: "Relatório de faturamento por mês",
-      icone: DollarSign,
-      tipo: "financeiro"
-    },
-    {
-      titulo: "Ordens de Serviço",
-      descricao: "Relatório detalhado das OS por período",
-      icone: FileText,
-      tipo: "operacional"
-    },
-    {
-      titulo: "Lucro por Cliente",
-      descricao: "Análise de lucratividade por cliente",
-      icone: TrendingUp,
-      tipo: "financeiro"
-    },
-    {
-      titulo: "Produtos Mais Vendidos",
-      descricao: "Ranking dos produtos mais vendidos",
-      icone: BarChart3,
-      tipo: "vendas"
-    }
+  const relatorios: Relatorio[] = [
+    { titulo: 'Faturamento Mensal', descricao: 'Relatório de faturamento por mês', icone: DollarSign, tipo: 'financeiro' },
+    { titulo: 'Ordens de Serviço', descricao: 'Relatório detalhado das OS por período', icone: FileText, tipo: 'operacional' },
+    { titulo: 'Lucro por Cliente', descricao: 'Análise de lucratividade por cliente', icone: TrendingUp, tipo: 'financeiro' },
+    { titulo: 'Produtos Mais Vendidos', descricao: 'Ranking dos produtos mais vendidos', icone: BarChart3, tipo: 'vendas' },
   ]
 
   const getTipoBadge = (tipo: string) => {
-    const variants = {
-      "financeiro": "default",
-      "operacional": "secondary",
-      "vendas": "outline"
-    } as const
+    const variants = { financeiro: 'default', operacional: 'secondary', vendas: 'outline' } as const
     return <Badge variant={variants[tipo as keyof typeof variants]}>{tipo}</Badge>
   }
 
@@ -121,57 +158,7 @@ export default function Relatorios() {
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Visualizar
                 </Button>
-                <Button
-                  aria-label="Exportar PDF"
-                  title="Exportar PDF"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => { generatePdfFor(relatorio); return; 
-                    try {
-                      const doc = new jsPDF({ unit: 'pt', format: 'a4' })
-                      const margin = 40
-                      const lineHeight = 18
-                      let y = margin
-                      // Header
-                      doc.setFont('helvetica', 'bold')
-                      doc.setFontSize(18)
-                      doc.text(relatorio.titulo, margin, y)
-                      y += lineHeight
-                      doc.setFont('helvetica', 'normal')
-                      doc.setFontSize(11)
-                      doc.text(`Tipo: ${relatorio.tipo}`, margin, y)
-                      y += lineHeight
-                      doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, margin, y)
-                      y += lineHeight * 1.5
-                      // Descrição
-                      doc.setFont('helvetica', 'bold')
-                      doc.setFontSize(12)
-                      doc.text('Descrição', margin, y)
-                      y += lineHeight
-                      doc.setFont('helvetica', 'normal')
-                      const desc = doc.splitTextToSize(relatorio.descricao, 515)
-                      doc.text(desc, margin, y)
-                      y += lineHeight * (Array.isArray(desc) ? desc.length : 1) + lineHeight
-                      // Resumo (mock)
-                      doc.setFont('helvetica', 'bold')
-                      doc.text('Resumo', margin, y)
-                      y += lineHeight
-                      doc.setFont('helvetica', 'normal')
-                      const resumo = [
-                        `Indicador 1: OK`,
-                        `Indicador 2: OK`,
-                        `Indicador 3: OK`,
-                      ]
-                      resumo.forEach((t) => { doc.text(t, margin, y); y += lineHeight })
-                      // Save
-                      const filename = `${relatorio.titulo.replace(/\s+/g, '_')}.pdf`
-                      doc.save(filename)
-                    } catch (err) {
-                      console.error('PDF export error', err)
-                      toast({ title: 'Falha ao gerar PDF' })
-                    }
-                  }}
-                >
+                <Button aria-label="Exportar PDF" title="Exportar PDF" variant="outline" size="icon" onClick={() => generatePdfFor(relatorio)}>
                   <Download className="w-4 h-4" />
                 </Button>
               </div>

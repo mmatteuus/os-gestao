@@ -4,6 +4,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 type OrdemServico = {
   id: number
@@ -26,7 +30,7 @@ export default function OrdensServico() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/.netlify/functions/orders")
+        const res = await fetch("/api/orders")
         if (!res.ok) return
         const json = await res.json()
         const rows = (json?.data || []) as Array<{
@@ -62,8 +66,8 @@ export default function OrdensServico() {
     (async () => {
       try {
         const [rp, rs] = await Promise.all([
-          fetch('/.netlify/functions/products'),
-          fetch('/.netlify/functions/services'),
+          fetch('/api/products'),
+          fetch('/api/services'),
         ])
         if (rp.ok) {
           const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await rp.json();
@@ -83,10 +87,74 @@ export default function OrdensServico() {
       String(o.id).includes(search)
   )
 
+  async function exportPdf() {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const margin = 40
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(16)
+    doc.text('Ordens de Serviço (detalhado)', margin, margin)
+    let y = margin + 20
+    for (const o of filtered) {
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(12)
+      doc.text(`#${String(o.id).padStart(4, '0')} • ${o.cliente} • ${o.status} • R$ ${o.total.toFixed(2)}`.slice(0, 120), margin, y)
+      y += 10
+      try {
+        const r = await fetch(`/api/order-items?order_id=${encodeURIComponent(String(o.id))}`)
+        const j: { data?: Array<{ product_id: string|number|null; service_id: string|number|null; product_name: string|null; service_name: string|null; quantity: number; unit_price: number; total_price: number }> } = await r.json()
+        const items = (j.data || []).map(it => ({
+          tipo: it.product_id ? 'Produto' : 'Serviço',
+          nome: it.product_name || it.service_name || '-',
+          quantidade: it.quantity,
+          unitario: it.unit_price,
+          total: it.total_price,
+        }))
+        const rows = items.map(i => [i.tipo, i.nome, String(i.quantidade), `R$ ${i.unitario.toFixed(2)}`, `R$ ${i.total.toFixed(2)}`])
+        autoTable(doc, {
+          startY: y,
+          head: [[ 'Tipo', 'Item', 'Qtd', 'Unitário', 'Total' ]],
+          body: rows,
+          styles: { font: 'helvetica', fontSize: 10 },
+          headStyles: { fillColor: [30, 64, 175] },
+          margin: { left: margin, right: margin }
+        })
+        // @ts-ignore
+        y = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 16 : y + 120
+      } catch {
+        y += 16
+      }
+      if (y > 760) { doc.addPage(); y = margin }
+    }
+    doc.save('ordens_detalhado.pdf')
+  }
+
+  const exportPdf = () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const margin = 40
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(16)
+    doc.text('Ordens de Serviço', margin, margin)
+    const rows = filtered.map(o => [
+      `#${String(o.id).padStart(4, '0')}`,
+      o.cliente,
+      o.status,
+      `R$ ${o.total.toFixed(2)}`
+    ])
+    autoTable(doc, {
+      startY: margin + 16,
+      head: [[ 'OS', 'Cliente', 'Status', 'Total' ]],
+      body: rows,
+      styles: { font: 'helvetica', fontSize: 10 },
+      headStyles: { fillColor: [30, 64, 175] },
+      margin: { left: margin, right: margin }
+    })
+    doc.save('ordens_servico.pdf')
+  }
+
   async function criarOS() {
     try {
       const headers: Record<string, string> = { "content-type": "application/json" }
-      const res = await fetch("/.netlify/functions/orders", {
+      const res = await fetch("/api/orders", {
         method: "POST",
         headers,
         body: JSON.stringify({ description: novaDesc || null }),
@@ -111,9 +179,9 @@ export default function OrdensServico() {
           quantity: it.quantidade,
           unit_price: it.unitario,
         }
-        await fetch('/.netlify/functions/order-items', { method: 'POST', headers, body: JSON.stringify(payload) })
+        await fetch('/api/order-items', { method: 'POST', headers, body: JSON.stringify(payload) })
       }
-      await fetch('/.netlify/functions/orders', { method: 'PATCH', headers, body: JSON.stringify({ id: orderId, action: 'recalc' }) })
+      await fetch('/api/orders', { method: 'PATCH', headers, body: JSON.stringify({ id: orderId, action: 'recalc' }) })
 
       const totalLocal = itens.reduce((acc, i) => acc + i.quantidade * i.unitario, 0)
       setOrdens((prev) => [
@@ -228,7 +296,10 @@ export default function OrdensServico() {
 
       <Card className="overflow-hidden">
         <CardHeader>
-          <CardTitle>Lista de Ordens</CardTitle>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <CardTitle>Lista de Ordens</CardTitle>
+            <Button variant="outline" size="sm" onClick={exportPdf}>Exportar PDF (detalhado)</Button>
+          </div>
         </CardHeader>
         <CardContent className="max-h-[65vh] overflow-auto">
           <div className="flex gap-4 mb-4 sticky top-0 bg-card/60 backdrop-blur z-10 py-2">

@@ -1,14 +1,14 @@
 import type { Handler } from "@netlify/functions"
 import { neon } from "@neondatabase/serverless"
-import { checkApiKey } from "./_auth"
+import { checkAuth } from "./_auth"
 
 const connectionString = process.env.DATABASE_URL
 
 export const handler: Handler = async (event) => {
   try {
     if (!connectionString) return { statusCode: 500, body: JSON.stringify({ error: 'DATABASE_URL not configured' }) }
-    const auth = checkApiKey(event)
-    if (!auth.ok) return auth.res
+    const auth = await checkAuth(event)
+    if (!auth.ok) return auth.res as any
     const sql = neon(connectionString)
     const method = event.httpMethod.toUpperCase()
 
@@ -57,4 +57,3 @@ export const handler: Handler = async (event) => {
     return { statusCode: 500, body: JSON.stringify({ error: 'Internal error' }) }
   }
 }
-

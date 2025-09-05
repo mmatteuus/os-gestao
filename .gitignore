@@ -27,3 +27,4 @@ cloudflared.exe
 
 # Local Netlify folder
 .netlify
+tokens banco de dados.txt

@@ -4,7 +4,9 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
-import { Search, ArrowLeft, Calendar, User, FileText } from 'lucide-react'
+import { Search, ArrowLeft, Calendar, User, FileText, Download } from 'lucide-react'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 interface OrdemServico {
   id: number
@@ -25,7 +27,7 @@ export default function PainelPublico() {
     if (!searchTerm.trim()) return
     setLoading(true)
     try {
-      const res = await fetch('/.netlify/functions/search-orders?q=' + encodeURIComponent(searchTerm))
+      const res = await fetch('/api/search-orders?q=' + encodeURIComponent(searchTerm))
       if (res.ok) {
         const json = await res.json()
         const data = (json?.data || []) as OrdemServico[]
@@ -66,6 +68,24 @@ export default function PainelPublico() {
 
   const formatCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
   const formatDate = (s: string) => new Date(s).toLocaleDateString('pt-BR')
+
+  const exportPdf = () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const margin = 40
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(16)
+    doc.text('Resultados da busca de OS', margin, margin)
+    const rows = ordens.map(o => [ `#${o.id}`, o.cliente?.nome || '-', o.titulo, new Date(o.created_at).toLocaleDateString('pt-BR'), `R$ ${o.total.toFixed(2)}` ])
+    autoTable(doc, {
+      startY: margin + 16,
+      head: [[ 'OS', 'Cliente', 'Título', 'Data', 'Total' ]],
+      body: rows,
+      styles: { font: 'helvetica', fontSize: 10 },
+      headStyles: { fillColor: [30, 64, 175] },
+      margin: { left: margin, right: margin }
+    })
+    doc.save('pesquisa_os.pdf')
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -119,7 +139,12 @@ export default function PainelPublico() {
                   <h3 className="text-2xl font-semibold">
                     {ordens.length === 1 ? 'Ordem de Serviço' : `${ordens.length} Ordens de Serviço`}
                   </h3>
-                  <Badge variant="outline">{ordens.length} resultado(s)</Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline">{ordens.length} resultado(s)</Badge>
+                    <Button variant="outline" size="sm" onClick={exportPdf}>
+                      <Download className="w-4 h-4 mr-2" /> Exportar PDF
+                    </Button>
+                  </div>
                 </div>
                 <div className="grid gap-6">
                   {ordens.map((ordem) => (

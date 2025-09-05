@@ -14,6 +14,7 @@
         "test:run": "vitest run",
         "test:ui": "vitest --ui",
         "db:migrate": "node ./scripts/migrate.js",
+        "db:sanitize": "node ./scripts/sanitize.js",
         "dev:public:cf": "concurrently -n VITE,CF -c blue,magenta \"npm:dev\" \".\\\\cloudflared.exe tunnel --no-autoupdate --url http://127.0.0.1:5174\"",
         "dev:netlify": "npx netlify dev -p 8888 --offline",
         "dev:public:cf:netlify": "concurrently -n NETLIFY,CF -c green,magenta \"npm:dev:netlify\" \".\\\\cloudflared.exe tunnel --no-autoupdate --url http://127.0.0.1:8888\""
@@ -57,6 +58,7 @@
         "input-otp": "^1.4.2",
         "jspdf": "^2.5.1",
         "jspdf-autotable": "^3.8.2",
+        "jose": "^5.9.3",
         "lucide-react": "^0.462.0",
         "next-themes": "^0.4.6",
         "react": "^18.3.1",

@@ -30,12 +30,12 @@ const navigationItems = [
   { title: "Dashboard", url: "/", icon: Home, permission: null },
   { title: "Clientes", url: "/clientes", icon: Users, permission: "view_clients" },
   { title: "Produtos", url: "/produtos", icon: Package, permission: "view_products" },
-  { title: "ServiÃ§os", url: "/servicos", icon: Wrench, permission: "view_services" },
-  { title: "Ordens de ServiÃ§o", url: "/ordens-servico", icon: FileText, permission: "view_orders" },
+  { title: "Serviços", url: "/servicos", icon: Wrench, permission: "view_services" },
+  { title: "Ordens de Serviço", url: "/ordens-servico", icon: FileText, permission: "view_orders" },
   { title: "Gastos", url: "/gastos", icon: DollarSign, permission: "view_all" },
-  { title: "Colaboradores", url: "/Colaboradores", icon: UserCheck, permission: "view_all" },
+  { title: "Colaboradores", url: "/prestadores", icon: UserCheck, permission: "view_all" },
   { title: "Empresa", url: "/empresa", icon: Building2, permission: "*" },
-  { title: "RelatÃ³rios", url: "/relatorios", icon: BarChart3, permission: "view_reports" },
+  { title: "Relatórios", url: "/relatorios", icon: BarChart3, permission: "view_reports" },
 ]
 
 export function AppSidebar() {
@@ -72,7 +72,7 @@ export function AppSidebar() {
             </div>
             {!collapsed && (
               <div>
-                <h2 className="font-semibold text-sm text-foreground">Sistema de GestÃ£o</h2>
+                <h2 className="font-semibold text-sm text-foreground">Sistema de Gestão</h2>
                 <p className="text-xs text-slate-900">Empresarial</p>
               </div>
             )}
@@ -81,7 +81,7 @@ export function AppSidebar() {
 
         <SidebarGroup>
           <SidebarGroupLabel className={`text-slate-900 ${collapsed ? "sr-only" : ""}`}>
-            NavegaÃ§Ã£o
+            Navegação
           </SidebarGroupLabel>
 
           <SidebarGroupContent>

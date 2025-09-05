@@ -1,66 +1,72 @@
-﻿import { useState } from "react"
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Edit, Trash2, Phone, Mail, MapPin } from "lucide-react"
+import { Plus, Search, Edit, Trash2, Phone, Mail, MapPin, Download } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
-export default function Colaboradores() {
+type Colaborador = {
+  id: number
+  nome: string
+  cpf: string
+  telefone: string
+  email: string
+  endereco: string
+  especialidades: string[]
+  ativo: boolean
+}
+
+export default function Prestadores() {
   const [searchTerm, setSearchTerm] = useState("")
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState({ nome: "", cpf: "", telefone: "", email: "", endereco: "", especialidades: "" })
-  
-  const [Colaboradores, setColaboradores] = useState([
-    {
-      id: 1,
-      nome: "Carlos Silva",
-      cpf: "123.456.789-00",
-      telefone: "(11) 99999-9999",
-      email: "carlos@email.com",
-      especialidades: ["EletrÃ´nica", "InformÃ¡tica"],
-      ativo: true,
-      endereco: "Rua A, 123"
-    },
-    {
-      id: 2, 
-      nome: "Ana Costa",
-      cpf: "987.654.321-00", 
-      telefone: "(11) 88888-8888",
-      email: "ana@email.com",
-      especialidades: ["Design GrÃ¡fico"],
-      ativo: true,
-      endereco: "Rua B, 456"
-    }
+
+  const [colaboradores, setColaboradores] = useState<Colaborador[]>([
+    { id: 1, nome: 'Carlos Silva', cpf: '123.456.789-00', telefone: '(11) 99999-9999', email: 'carlos@email.com', endereco: 'Rua A, 123', especialidades: ['Eletrônica', 'Informática'], ativo: true },
+    { id: 2, nome: 'Ana Costa', cpf: '987.654.321-00', telefone: '(11) 88888-8888', email: 'ana@email.com', endereco: 'Rua B, 456', especialidades: ['Design Gráfico'], ativo: true },
   ])
 
-  const filteredColaboradores = Colaboradores.filter(prestador =>
+  const filtered = colaboradores.filter(prestador =>
     prestador.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
     prestador.especialidades.some(esp => esp.toLowerCase().includes(searchTerm.toLowerCase()))
   )
 
   const openCreate = () => { setForm({ nome: "", cpf: "", telefone: "", email: "", endereco: "", especialidades: "" }); setEditingId(null); setIsCreateOpen(true) }
   const openEdit = (id: number) => {
-    const p = Colaboradores.find(p => p.id === id)
+    const p = colaboradores.find(p => p.id === id)
     if (!p) return
     setForm({ nome: p.nome, cpf: p.cpf, telefone: p.telefone, email: p.email, endereco: p.endereco, especialidades: p.especialidades.join(', ') })
     setEditingId(id)
     setIsCreateOpen(true)
   }
   const save = () => {
-    if (!form.nome.trim()) return toast({ title: 'Nome Ã© obrigatÃ³rio' })
+    if (!form.nome.trim()) return toast({ title: 'Nome é obrigatório' })
     const esp = form.especialidades.split(',').map(s => s.trim()).filter(Boolean)
     if (editingId) {
       setColaboradores(prev => prev.map(p => p.id === editingId ? { ...p, nome: form.nome, cpf: form.cpf, telefone: form.telefone, email: form.email, endereco: form.endereco, especialidades: esp } : p))
       toast({ title: 'Colaborador atualizado' })
     } else {
-      const id = Math.max(0, ...Colaboradores.map(p => p.id)) + 1
-      setColaboradores(prev => [...prev, { id, nome: form.nome, cpf: form.cpf, telefone: form.telefone, email: form.email, endereco: form.endereco, especialidades: esp as string[], ativo: true }])
+      const id = Math.max(0, ...colaboradores.map(p => p.id)) + 1
+      setColaboradores(prev => [...prev, { id, nome: form.nome, cpf: form.cpf, telefone: form.telefone, email: form.email, endereco: form.endereco, especialidades: esp, ativo: true }])
       toast({ title: 'Colaborador criado' })
     }
     setIsCreateOpen(false)
+  }
+
+  const exportPdf = () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const margin = 40
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(16)
+    doc.text('Colaboradores', margin, margin)
+    const rows = filtered.map(c => [c.nome, c.cpf, c.telefone, c.email, c.endereco, c.especialidades.join(', ')])
+    autoTable(doc, { startY: margin + 16, head: [[ 'Nome', 'CPF', 'Telefone', 'Email', 'Endereço', 'Especialidades' ]], body: rows, styles: { font: 'helvetica', fontSize: 10 }, headStyles: { fillColor: [30,64,175] }, margin: { left: margin, right: margin } })
+    doc.save('colaboradores.pdf')
   }
 
   return (
@@ -68,11 +74,14 @@ export default function Colaboradores() {
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Colaboradores</h1>
-          <p className="text-muted-foreground">Gerencie seus Colaboradores de serviÃ§o</p>
+          <p className="text-muted-foreground">Gerencie seus Colaboradores de serviço</p>
         </div>
-        <Button onClick={() => toast({ title: 'Novo Colaborador', description: 'Tela de cadastro em construÃ§Ã£o.' })}>
-          <Plus className="w-4 h-4 mr-2" />Novo Colaborador
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportPdf}><Download className="w-4 h-4 mr-2" />Exportar PDF</Button>
+          <Button onClick={() => { openCreate() }}>
+            <Plus className="w-4 h-4 mr-2" />Novo Colaborador
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -92,21 +101,19 @@ export default function Colaboradores() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">{Colaboradores.length}</div>
+            <div className="text-2xl font-bold">{colaboradores.length}</div>
             <p className="text-xs text-muted-foreground">Total de Colaboradores</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">{Colaboradores.filter(p => p.ativo).length}</div>
+            <div className="text-2xl font-bold">{colaboradores.filter(p => p.ativo).length}</div>
             <p className="text-xs text-muted-foreground">Ativos</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-2xl font-bold">
-              {[...new Set(Colaboradores.flatMap(p => p.especialidades))].length}
-            </div>
+            <div className="text-2xl font-bold">{[...new Set(colaboradores.flatMap(p => p.especialidades))].length}</div>
             <p className="text-xs text-muted-foreground">Especialidades</p>
           </CardContent>
         </Card>
@@ -118,61 +125,61 @@ export default function Colaboradores() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Prestador</TableHead>
-                <TableHead>Contato</TableHead>
-                <TableHead>Especialidades</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">AÃ§Ãµes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredColaboradores.map((prestador) => (
-                <TableRow key={prestador.id}>
-                  <TableCell>
-                    <div>
-                      <div className="font-medium">{prestador.nome}</div>
-                      <div className="text-sm text-muted-foreground">{prestador.cpf}</div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="flex items-center text-sm">
-                        <Phone className="w-3 h-3 mr-1" />
-                        {prestador.telefone}
-                      </div>
-                      <div className="flex items-center text-sm">
-                        <Mail className="w-3 h-3 mr-1" />
-                        {prestador.email}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1 flex-wrap">
-                      {prestador.especialidades.map((esp, idx) => (
-                        <Badge key={idx} variant="outline" className="text-xs">
-                          {esp}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={prestador.ativo ? "default" : "secondary"}>
-                      {prestador.ativo ? "Ativo" : "Inativo"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button variant="ghost" size="icon" onClick={() => toast({ title: 'Editar Colaborador', description: 'Funcionalidade em construÃ§Ã£o.' })}><Edit className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => toast({ title: 'Remover Colaborador', description: 'Funcionalidade em construÃ§Ã£o.' })}><Trash2 className="w-4 h-4" /></Button>
-                    </div>
-                  </TableCell>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Prestador</TableHead>
+                  <TableHead>Contato</TableHead>
+                  <TableHead>Especialidades</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((prestador) => (
+                  <TableRow key={prestador.id}>
+                    <TableCell>
+                      <div>
+                        <div className="font-medium">{prestador.nome}</div>
+                        <div className="text-sm text-muted-foreground">{prestador.cpf}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center text-sm">
+                          <Phone className="w-3 h-3 mr-1" />
+                          {prestador.telefone}
+                        </div>
+                        <div className="flex items-center text-sm">
+                          <Mail className="w-3 h-3 mr-1" />
+                          {prestador.email}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1 flex-wrap">
+                        {prestador.especialidades.map((esp, idx) => (
+                          <Badge key={idx} variant="outline" className="text-xs">
+                            {esp}
+                          </Badge>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={prestador.ativo ? "default" : "secondary"}>
+                        {prestador.ativo ? "Ativo" : "Inativo"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(prestador.id)}><Edit className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => setColaboradores(prev => prev.filter(p => p.id !== prestador.id))}><Trash2 className="w-4 h-4" /></Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>
@@ -221,5 +228,4 @@ export default function Colaboradores() {
     </div>
   )
 }
-
 

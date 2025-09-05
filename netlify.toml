@@ -7,6 +7,10 @@
   node_bundler = "esbuild"
   external_node_modules = ["@neondatabase/serverless"]
 
+[[edge_functions]]
+  path = "/api/*"
+  function = "proxy"
+
 [dev]
   command = "npm run build:watch"
   port = 8888

@@ -42,7 +42,7 @@ export function MasterPanel() {
     setCurrentRole(role)
     toast({
       title: "Perfil Alterado",
-      description: `Agora vocÃª estÃ¡ operando como: ${role}`,
+      description: `Agora você está operando como: ${role}`,
     })
   }
 
@@ -74,7 +74,7 @@ export function MasterPanel() {
             Alternar Perfil
           </CardTitle>
           <CardDescription>
-            Teste o sistema em diferentes nÃ­veis de acesso
+            Teste o sistema em diferentes níveis de acesso
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -160,7 +160,7 @@ export function MasterPanel() {
             <div className="flex items-center gap-3">
               <Settings className="w-8 h-8 text-primary" />
               <div>
-                <h3 className="font-medium">ConfiguraÃ§Ãµes</h3>
+                <h3 className="font-medium">Configurações</h3>
                 <p className="text-sm text-muted-foreground">Sistema geral</p>
               </div>
             </div>

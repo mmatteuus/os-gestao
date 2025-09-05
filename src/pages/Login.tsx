@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { AlertCircle, Building2 } from 'lucide-react'
+import { AlertCircle, Building2, LogIn } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useNavigate } from 'react-router-dom'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
@@ -31,6 +31,29 @@ export default function Login() {
       }
     } catch (err) {
       setError('Erro ao fazer login')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleStackLogin = async () => {
+    const token = window.prompt('Cole o token JWT do Stack Auth:')
+    if (!token) return
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetch('/.netlify/functions/auth-login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ stack_token: token })
+      })
+      if (res.ok) {
+        navigate('/')
+      } else {
+        setError('Token inválido')
+      }
+    } catch {
+      setError('Falha ao validar token')
     } finally {
       setLoading(false)
     }
@@ -109,13 +132,16 @@ export default function Login() {
             </div>
           </CardContent>
 
-          <CardFooter>
+          <CardFooter className="flex flex-col gap-2">
             <Button 
               type="submit" 
               className="w-full" 
               disabled={loading}
             >
               {loading ? 'Entrando...' : 'Entrar'}
+            </Button>
+            <Button type="button" variant="outline" className="w-full" onClick={handleStackLogin}>
+              <LogIn className="w-4 h-4 mr-2" /> Entrar com Stack
             </Button>
           </CardFooter>
         </form>

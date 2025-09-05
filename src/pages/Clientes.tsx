@@ -24,6 +24,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Label } from "@/components/ui/label"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { toast } from "@/hooks/use-toast"
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 type Cliente = {
   id: number
@@ -60,7 +62,7 @@ export default function Clientes() {
     (async () => {
       try {
         
-        const res = await fetch('/.netlify/functions/clients')
+        const res = await fetch('/api/clients')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, name?: string | null, email?: string | null, phone?: string | null, address?: string | null }>
@@ -92,6 +94,23 @@ export default function Clientes() {
   }
 
   const openCreate = () => { setForm({ nome: "", cpf_cnpj: "", endereco: "", telefone: "", email: "" }); setEditingId(null); setIsCreateOpen(true) }
+  const exportPdf = () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const margin = 40
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(16)
+    doc.text('Clientes', margin, margin)
+    const rows = filteredClientes.map(c => [c.nome, c.email, c.telefone, c.endereco])
+    autoTable(doc, {
+      startY: margin + 16,
+      head: [[ 'Nome', 'Email', 'Telefone', 'Endereço' ]],
+      body: rows,
+      styles: { font: 'helvetica', fontSize: 10 },
+      headStyles: { fillColor: [30, 64, 175] },
+      margin: { left: margin, right: margin }
+    })
+    doc.save('clientes.pdf')
+  }
   const openEdit = (id: number) => {
     const c = clientes.find(c => c.id === id)
     if (!c) return
@@ -108,8 +127,8 @@ export default function Clientes() {
       const serverId = current?.serverId
       try {
         if (serverId) {
-          const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const res = await fetch('/.netlify/functions/clients', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        const res = await fetch('/api/clients', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
           if (!res.ok) throw new Error('update failed')
         }
         setClientes(prev => prev.map(c => c.id === editingId ? { ...c, nome: form.nome, endereco: form.endereco, telefone: form.telefone, email: form.email } : c))
@@ -119,7 +138,7 @@ export default function Clientes() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const res = await fetch('/.netlify/functions/clients', { method: 'POST', headers, body: JSON.stringify(payload) })
+        const res = await fetch('/api/clients', { method: 'POST', headers, body: JSON.stringify(payload) })
         let serverId: string | number | undefined
         if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
         const id = Math.max(0, ...clientes.map(c => c.id)) + 1
@@ -136,7 +155,7 @@ export default function Clientes() {
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        await fetch('/.netlify/functions/clients', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
+        await fetch('/api/clients', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
       }
       setClientes(prev => prev.filter(c => c.id !== id))
       toast({ title: 'Cliente removido' })
@@ -152,6 +171,8 @@ export default function Clientes() {
           <p className="text-muted-foreground">Gerencie seus clientes</p>
         </div>
         
+        <div className="flex gap-2">
+        <Button variant="outline" onClick={exportPdf}>Exportar PDF</Button>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}>
@@ -188,6 +209,7 @@ export default function Clientes() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Filters */}

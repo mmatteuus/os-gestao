@@ -1,5 +1,5 @@
 import { Handler } from "@netlify/functions"
-import { checkApiKey } from "./_auth"
+import { checkAuth } from "./_auth"
 import { neon } from "@neondatabase/serverless"
 
 // Expects DATABASE_URL set in Netlify env (Neon connection string)
@@ -7,8 +7,8 @@ const connectionString = process.env.DATABASE_URL
 
 export const handler: Handler = async (event) => {
   try {
-    const auth = checkApiKey(event)
-    if (!auth.ok) return auth.res
+    const auth = await checkAuth(event, { allowPublic: true })
+    if (!auth.ok) return auth.res as any
     if (!connectionString) {
       return {
         statusCode: 500,

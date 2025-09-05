@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { toast } from "@/hooks/use-toast"
 import { useEffect } from "react"
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 interface ServerProduct {
   id: string | number
@@ -44,7 +46,7 @@ export default function Produtos() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/products')
+        const res = await fetch('/api/products')
         if (!res.ok) throw new Error('fail')
         const json = await res.json()
         const data = (json?.data || []) as ServerProduct[]
@@ -86,13 +88,13 @@ export default function Produtos() {
       const serverId = (current as Produto | undefined)?.serverId
       try {
         if (serverId) {
-          const headers: Record<string, string> = { 'content-type': 'application/json' }
-          
-          const res = await fetch('/.netlify/functions/products', {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({ id: serverId, name: form.nome, description: form.descricao, price: preco })
-          })
+        const headers: Record<string, string> = { 'content-type': 'application/json' }
+        
+        const res = await fetch('/api/products', {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ id: serverId, name: form.nome, description: form.descricao, price: preco })
+        })
           if (!res.ok) throw new Error('update failed')
         }
         setProdutos(prev => prev.map(p => p.id === editingId ? { ...p, nome: form.nome, descricao: form.descricao, preco_venda: preco, custo } : p))
@@ -105,7 +107,7 @@ export default function Produtos() {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
         
-        const res = await fetch('/.netlify/functions/products', {
+        const res = await fetch('/api/products', {
           method: 'POST',
           headers,
           body: JSON.stringify({ name: form.nome, description: form.descricao, price: preco, stock: 0 })
@@ -125,6 +127,24 @@ export default function Produtos() {
     }
   }
 
+  const exportPdf = () => {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' })
+    const margin = 40
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(16)
+    doc.text('Produtos', margin, margin)
+    const rows = filteredProdutos.map(p => [p.nome, p.descricao, `R$ ${p.preco_venda.toFixed(2)}`, `R$ ${p.custo.toFixed(2)}`])
+    autoTable(doc, {
+      startY: margin + 16,
+      head: [[ 'Nome', 'Descrição', 'Preço', 'Custo' ]],
+      body: rows,
+      styles: { font: 'helvetica', fontSize: 10 },
+      headStyles: { fillColor: [30, 64, 175] },
+      margin: { left: margin, right: margin }
+    })
+    doc.save('produtos.pdf')
+  }
+
   const removeProduct = async (id: number) => {
   const current = produtos.find(p => p.id === id)
   const serverId = (current as Produto | undefined)?.serverId
@@ -132,7 +152,7 @@ export default function Produtos() {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
         
-        await fetch('/.netlify/functions/products', {
+        await fetch('/api/products', {
           method: 'DELETE',
           headers,
           body: JSON.stringify({ id: serverId })
@@ -152,6 +172,8 @@ export default function Produtos() {
           <h1 className="text-3xl font-bold tracking-tight">Produtos</h1>
           <p className="text-muted-foreground">Gerencie seu catálogo de produtos</p>
         </div>
+        <div className="flex gap-2">
+        <Button variant="outline" onClick={exportPdf}>Exportar PDF</Button>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo Produto</Button>
@@ -185,6 +207,7 @@ export default function Produtos() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <Card>

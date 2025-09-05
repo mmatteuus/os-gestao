@@ -1,5 +1,5 @@
 import { Handler } from "@netlify/functions"
-import { checkApiKey } from "./_auth"
+import { checkAuth, requireRole } from "./_auth"
 import { neon } from "@neondatabase/serverless"
 
 const connectionString = process.env.DATABASE_URL
@@ -7,8 +7,9 @@ const connectionString = process.env.DATABASE_URL
 export const handler: Handler = async (event) => {
   try {
     if (!connectionString) return { statusCode: 500, body: JSON.stringify({ error: 'DATABASE_URL not configured' }) }
-    const auth = checkApiKey(event)
-    if (!auth.ok) return auth.res
+    const auth = await checkAuth(event)
+    if (!auth.ok) return auth.res as any
+    const user = (auth as any).user as { role?: string } | undefined
     const sql = neon(connectionString)
     const method = event.httpMethod.toUpperCase()
 
@@ -30,6 +31,7 @@ export const handler: Handler = async (event) => {
     }
 
     if (method === 'POST') {
+      if (!requireRole(user, ['master','gerente'])) return { statusCode: 403, body: JSON.stringify({ error: 'forbidden' }) }
       const body = event.body ? JSON.parse(event.body) : {}
       const { description, category, expense_date = null, value = 0 } = body
       if (!description || !category) return { statusCode: 400, body: JSON.stringify({ error: 'description and category required' }) }
@@ -49,6 +51,7 @@ export const handler: Handler = async (event) => {
     }
 
     if (method === 'PUT' || method === 'PATCH') {
+      if (!requireRole(user, ['master','gerente'])) return { statusCode: 403, body: JSON.stringify({ error: 'forbidden' }) }
       const body = event.body ? JSON.parse(event.body) : {}
       const { id, description = null, category = null, expense_date = null, value = null } = body
       if (!id) return { statusCode: 400, body: JSON.stringify({ error: 'id required' }) }
@@ -72,6 +75,7 @@ export const handler: Handler = async (event) => {
     }
 
     if (method === 'DELETE') {
+      if (!requireRole(user, ['master','gerente'])) return { statusCode: 403, body: JSON.stringify({ error: 'forbidden' }) }
       const body = event.body ? JSON.parse(event.body) : {}
       const { id } = body
       if (!id) return { statusCode: 400, body: JSON.stringify({ error: 'id required' }) }
