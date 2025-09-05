@@ -59,14 +59,7 @@ export default function Login() {
     }
   }
 
-  const formatCPF = (value: string) => {
-    return value
-      .replace(/\D/g, '')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d)/, '$1.$2')
-      .replace(/(\d{3})(\d{1,2})/, '$1-$2')
-      .replace(/(-\d{2})\d+?$/, '$1')
-  }
+  const formatCPF = (value: string) => value.replace(/\D/g,'').slice(0,11)
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4 relative">
@@ -99,8 +92,9 @@ export default function Login() {
               <Label htmlFor="cpf">CPF</Label>
               <Input
                 id="cpf"
-                type="text"
-                placeholder="000.000.000-00"
+                type="tel"
+                inputMode="numeric"
+                placeholder="Somente números"
                 value={cpf}
                 onChange={(e) => setCpf(formatCPF(e.target.value))}
                 maxLength={14}

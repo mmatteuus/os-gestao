@@ -311,6 +311,15 @@ export default function Servicos() {
                                   </Table>
                                 </div>
                               )}
+                              <div className="mt-3 text-right text-sm">
+                                <span className="text-muted-foreground">Total materiais: </span>
+                                <strong>
+                                  {(() => {
+                                    const t = comp.reduce((acc, i) => acc + (i.unit_price ? i.unit_price * i.quantity : 0), 0)
+                                    return `R$ ${t.toFixed(2)}`
+                                  })()}
+                                </strong>
+                              </div>
                             </div>
                           )}
                           <DialogFooter>

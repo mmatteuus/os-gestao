@@ -134,7 +134,7 @@ export function MasterPanel() {
                 <p className="text-sm text-muted-foreground">Gerenciar dados</p>
               </div>
             </div>
-            <Button variant="outline" size="sm" className="w-full mt-4">
+            <Button variant="outline" size="sm" className="w-full mt-4" onClick={() => window.open('https://console.neon.tech/app/projects/hidden-bird-56497029', '_blank')}>
               Acessar
             </Button>
           </CardContent>
@@ -149,8 +149,8 @@ export function MasterPanel() {
                 <p className="text-sm text-muted-foreground">Personalizar cores</p>
               </div>
             </div>
-            <Button variant="outline" size="sm" className="w-full mt-4">
-              Configurar
+            <Button variant="outline" size="sm" className="w-full mt-4" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
+              Alternar Tema
             </Button>
           </CardContent>
         </Card>
@@ -164,7 +164,7 @@ export function MasterPanel() {
                 <p className="text-sm text-muted-foreground">Sistema geral</p>
               </div>
             </div>
-            <Button variant="outline" size="sm" className="w-full mt-4">
+            <Button variant="outline" size="sm" className="w-full mt-4" onClick={() => navigate('/empresa')}>
               Acessar
             </Button>
           </CardContent>

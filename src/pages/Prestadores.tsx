@@ -8,6 +8,7 @@ import { toast } from "@/hooks/use-toast"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { useAuth } from '@/contexts/AuthContext'
 
 type Colaborador = {
   id: number
@@ -21,6 +22,7 @@ type Colaborador = {
 }
 
 export default function Prestadores() {
+  const { user } = useAuth()
   const [searchTerm, setSearchTerm] = useState("")
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -46,6 +48,8 @@ export default function Prestadores() {
   }
   const save = () => {
     if (!form.nome.trim()) return toast({ title: 'Nome é obrigatório' })
+    if (form.cpf.replace(/\D/g,'').length !== 11) return toast({ title: 'CPF inválido' })
+    if (!/^\d{10,11}$/.test(form.telefone.replace(/\D/g,''))) return toast({ title: 'Telefone inválido' })
     const esp = form.especialidades.split(',').map(s => s.trim()).filter(Boolean)
     if (editingId) {
       setColaboradores(prev => prev.map(p => p.id === editingId ? { ...p, nome: form.nome, cpf: form.cpf, telefone: form.telefone, email: form.email, endereco: form.endereco, especialidades: esp } : p))
@@ -173,6 +177,11 @@ export default function Prestadores() {
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
                         <Button variant="ghost" size="icon" onClick={() => openEdit(prestador.id)}><Edit className="w-4 h-4" /></Button>
+                        {(user?.role === 'master' || user?.role === 'gerente') && (
+                          <Button variant="outline" size="sm" onClick={() => setColaboradores(prev => prev.map(p => p.id === prestador.id ? { ...p, ativo: !p.ativo } : p))}>
+                            {prestador.ativo ? 'Desativar' : 'Ativar'}
+                          </Button>
+                        )}
                         <Button variant="ghost" size="icon" onClick={() => setColaboradores(prev => prev.filter(p => p.id !== prestador.id))}><Trash2 className="w-4 h-4" /></Button>
                       </div>
                     </TableCell>
@@ -196,11 +205,11 @@ export default function Prestadores() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-sm">CPF</label>
-                  <Input value={form.cpf} onChange={(e) => setForm({ ...form, cpf: e.target.value })} />
+                  <Input type="tel" inputMode="numeric" value={form.cpf} onChange={(e) => setForm({ ...form, cpf: e.target.value.replace(/\D/g,'').slice(0,11) })} />
                 </div>
                 <div>
                   <label className="text-sm">Telefone</label>
-                  <Input value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
+                  <Input type="tel" inputMode="numeric" value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value.replace(/\D/g,'').slice(0,11) })} />
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -210,7 +219,19 @@ export default function Prestadores() {
                 </div>
                 <div>
                   <label className="text-sm">Endereço</label>
-                  <Input value={form.endereco} onChange={(e) => setForm({ ...form, endereco: e.target.value })} />
+                  <Input value={form.endereco} onChange={(e) => setForm({ ...form, endereco: e.target.value })} onBlur={async (e) => {
+                    const cep = e.target.value.replace(/\D/g,'')
+                    if (cep.length === 8) {
+                      try {
+                        const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`)
+                        const j = await r.json()
+                        if (!j.erro) {
+                          const end = `${j.logradouro || ''}, ${j.bairro || ''} - ${j.localidade || ''}/${j.uf || ''}`.replace(/^[,\s]+|[,\s]+$/g,'')
+                          setForm(prev => ({ ...prev, endereco: end }))
+                        }
+                      } catch {}
+                    }
+                  }} />
                 </div>
               </div>
               <div>
@@ -228,4 +249,3 @@ export default function Prestadores() {
     </div>
   )
 }
-

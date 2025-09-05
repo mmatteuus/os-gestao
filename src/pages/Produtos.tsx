@@ -12,6 +12,7 @@ import { toast } from "@/hooks/use-toast"
 import { useEffect } from "react"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { COMPANY, loadImageData } from '@/lib/company'
 
 interface ServerProduct {
   id: string | number
@@ -127,15 +128,24 @@ export default function Produtos() {
     }
   }
 
-  const exportPdf = () => {
+  const exportPdf = async () => {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
+    const logo = await loadImageData(COMPANY.logoUrl)
+    if (logo) doc.addImage(logo, 'PNG', margin, margin - 12, 32, 32)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(16)
-    doc.text('Produtos', margin, margin)
+    doc.text(COMPANY.name, margin + (logo ? 40 : 0), margin)
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`${COMPANY.phone} • ${COMPANY.email}`, margin + (logo ? 40 : 0), margin + 12)
+    doc.text(COMPANY.address, margin + (logo ? 40 : 0), margin + 24)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.text('Produtos', margin, margin + 48)
     const rows = filteredProdutos.map(p => [p.nome, p.descricao, `R$ ${p.preco_venda.toFixed(2)}`, `R$ ${p.custo.toFixed(2)}`])
     autoTable(doc, {
-      startY: margin + 16,
+      startY: margin + 60,
       head: [[ 'Nome', 'Descrição', 'Preço', 'Custo' ]],
       body: rows,
       styles: { font: 'helvetica', fontSize: 10 },

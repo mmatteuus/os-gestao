@@ -7,6 +7,7 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Search, ArrowLeft, Calendar, User, FileText, Download } from 'lucide-react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { COMPANY, loadImageData } from '@/lib/company'
 
 interface OrdemServico {
   id: number
@@ -69,15 +70,24 @@ export default function PainelPublico() {
   const formatCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
   const formatDate = (s: string) => new Date(s).toLocaleDateString('pt-BR')
 
-  const exportPdf = () => {
+  const exportPdf = async () => {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
+    const logo = await loadImageData(COMPANY.logoUrl)
+    if (logo) doc.addImage(logo, 'PNG', margin, margin - 12, 32, 32)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(16)
-    doc.text('Resultados da busca de OS', margin, margin)
+    doc.text(COMPANY.name, margin + (logo ? 40 : 0), margin)
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`${COMPANY.phone} • ${COMPANY.email}`, margin + (logo ? 40 : 0), margin + 12)
+    doc.text(COMPANY.address, margin + (logo ? 40 : 0), margin + 24)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.text('Resultados da busca de OS', margin, margin + 48)
     const rows = ordens.map(o => [ `#${o.id}`, o.cliente?.nome || '-', o.titulo, new Date(o.created_at).toLocaleDateString('pt-BR'), `R$ ${o.total.toFixed(2)}` ])
     autoTable(doc, {
-      startY: margin + 16,
+      startY: margin + 60,
       head: [[ 'OS', 'Cliente', 'Título', 'Data', 'Total' ]],
       body: rows,
       styles: { font: 'helvetica', fontSize: 10 },

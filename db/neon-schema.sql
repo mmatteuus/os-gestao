@@ -72,6 +72,18 @@ create table if not exists public.expenses (
   created_at timestamptz not null default now()
 );
 
+-- Change requests (collaborator requests for order changes/deletions)
+create table if not exists public.order_change_requests (
+  id bigserial primary key,
+  order_id bigint references public.orders(id) on delete cascade,
+  requester_name text,
+  requester_role text,
+  req_type text not null, -- 'alteracao' | 'exclusao'
+  reason text,
+  status text not null default 'pendente', -- 'pendente' | 'aprovada' | 'rejeitada'
+  created_at timestamptz not null default now()
+);
+
 -- Indexes
 create index if not exists idx_orders_client on public.orders(client_id);
 create index if not exists idx_order_items_order on public.order_items(order_id);

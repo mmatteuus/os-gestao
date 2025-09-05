@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { COMPANY, loadImageData } from '@/lib/company'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
@@ -24,7 +25,9 @@ export default function OrdensServico() {
   const [ordens, setOrdens] = useState<OrdemServico[]>([])
   const [produtos, setProdutos] = useState<Array<{ id: string | number; name: string; price?: number | null }>>([])
   const [servicos, setServicos] = useState<Array<{ id: string | number; name: string; price?: number | null }>>([])
+  const [clientes, setClientes] = useState<Array<{ id: string | number; name: string }>>([])
   const [itens, setItens] = useState<Array<{ kind: 'produto' | 'servico'; id: string | number; nome: string; quantidade: number; unitario: number }>>([])
+  const [clienteSel, setClienteSel] = useState<string>("")
 
   // Carregar ordens
   useEffect(() => {
@@ -65,9 +68,10 @@ export default function OrdensServico() {
   useEffect(() => {
     (async () => {
       try {
-        const [rp, rs] = await Promise.all([
+        const [rp, rs, rc] = await Promise.all([
           fetch('/api/products'),
           fetch('/api/services'),
+          fetch('/api/clients'),
         ])
         if (rp.ok) {
           const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await rp.json();
@@ -76,6 +80,12 @@ export default function OrdensServico() {
         if (rs.ok) {
           const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await rs.json();
           setServicos((j?.data || []).map((s) => ({ id: s.id, name: s.name, price: s.price ?? 0 })))
+        }
+        if (rc.ok) {
+          const j: { data?: Array<{ id: string | number; name?: string | null }> } = await rc.json();
+          const list = (j?.data || []).map((c) => ({ id: c.id, name: c.name || '-' }))
+          setClientes(list)
+          if (!clienteSel && list.length) setClienteSel(String(list[0].id))
         }
       } catch (e) { if (import.meta.env.DEV) console.warn('Falha ao carregar listas', e) }
     })()
@@ -90,10 +100,19 @@ export default function OrdensServico() {
   async function exportPdf() {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
+    const logo = await loadImageData(COMPANY.logoUrl)
+    if (logo) doc.addImage(logo, 'PNG', margin, margin - 12, 32, 32)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(16)
-    doc.text('Ordens de Serviço (detalhado)', margin, margin)
-    let y = margin + 20
+    doc.text(COMPANY.name, margin + (logo ? 40 : 0), margin)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.text(`${COMPANY.phone} • ${COMPANY.email}`, margin + (logo ? 40 : 0), margin + 12)
+    doc.text(COMPANY.address, margin + (logo ? 40 : 0), margin + 24)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.text('Ordens de Serviço (detalhado)', margin, margin + 48)
+    let y = margin + 60
     for (const o of filtered) {
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(12)
@@ -157,7 +176,7 @@ export default function OrdensServico() {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers,
-        body: JSON.stringify({ description: novaDesc || null }),
+        body: JSON.stringify({ client_id: clienteSel ? Number(clienteSel) : null, description: novaDesc || null }),
       })
       let createdId: number | undefined
       if (res.ok) {
@@ -214,12 +233,12 @@ export default function OrdensServico() {
           <DialogTrigger asChild>
             <Button onClick={() => setNovaOpen(true)}>Nova OS</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="sm:max-w-2xl w-[95vw] max-h-[80vh] overflow-auto">
             <DialogHeader>
               <DialogTitle>Criar Nova OS</DialogTitle>
               <DialogDescription>Informe uma descrição (opcional) e componha a OS</DialogDescription>
             </DialogHeader>
-            <div className="space-y-3">
+            <div className="space-y-3">`n              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">`n                <div>`n                  <label className="text-sm">Cliente</label>`n                  <select className="w-full border rounded px-2 py-2" value={clienteSel} onChange={(e) => setClienteSel(e.target.value)}>`n                    {clientes.map(c => <option key={String(c.id)} value={String(c.id)}>{c.name}</option>)}`n                  </select>`n                </div>`n                <div>`n                  <label className="text-sm">Descri��o</label>`n                  <Input value={novaDesc} onChange={(e) => setNovaDesc(e.target.value)} placeholder="Descreva rapidamente a OS" />`n                </div>`n              </div>
               <Input placeholder="Descrição da OS (opcional)" value={novaDesc} onChange={(e) => setNovaDesc(e.target.value)} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="border rounded-md p-3">
@@ -336,3 +355,4 @@ export default function OrdensServico() {
     </div>
   )
 }
+

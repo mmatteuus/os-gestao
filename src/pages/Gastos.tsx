@@ -35,7 +35,7 @@ export default function Gastos() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/.netlify/functions/expenses')
+        const res = await fetch('/api/expenses')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, description: string, category: string, expense_date?: string | null, value?: number | null }>
@@ -64,7 +64,7 @@ export default function Gastos() {
   const gastosGerais = gastos.filter(g => !g.ordem_servico_id)
   const gastosOS = gastos.filter(g => g.ordem_servico_id)
 
-  const openCreate = () => { setForm({ descricao: "", valor: "", data: "", categoria: "", ordem_servico_id: "" }); setEditingId(null); setIsCreateOpen(true) }
+  const openCreate = () => { const today = new Date().toISOString().substring(0,10); setForm({ descricao: "", valor: "", data: today, categoria: "", ordem_servico_id: "" }); setEditingId(null); setIsCreateOpen(true) }
   const openEdit = (id: number) => {
     const g = gastos.find(g => g.id === id)
     if (!g) return
@@ -82,7 +82,7 @@ export default function Gastos() {
       try {
         if (serverId) {
           const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const res = await fetch('/.netlify/functions/expenses', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
+          const res = await fetch('/api/expenses', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
           if (!res.ok) throw new Error('update failed')
         }
         setGastos(prev => prev.map(g => g.id === editingId ? { ...g, descricao: form.descricao, categoria: form.categoria, valor: payload.value, data: payload.expense_date ?? g.data } : g))
@@ -92,7 +92,7 @@ export default function Gastos() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const res = await fetch('/.netlify/functions/expenses', { method: 'POST', headers, body: JSON.stringify(payload) })
+        const res = await fetch('/api/expenses', { method: 'POST', headers, body: JSON.stringify(payload) })
         let serverId: string | number | undefined
         if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
         const id = Math.max(0, ...gastos.map(g => g.id)) + 1
@@ -109,7 +109,7 @@ export default function Gastos() {
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        await fetch('/.netlify/functions/expenses', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
+        await fetch('/api/expenses', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
       }
       setGastos(prev => prev.filter(g => g.id !== id))
       toast({ title: 'Gasto removido' })

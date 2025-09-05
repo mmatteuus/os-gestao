@@ -26,6 +26,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from "@/hooks/use-toast"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { COMPANY, loadImageData } from '@/lib/company'
+import { COMPANY, loadImageData } from '@/lib/company'
 
 type Cliente = {
   id: number
@@ -94,15 +96,24 @@ export default function Clientes() {
   }
 
   const openCreate = () => { setForm({ nome: "", cpf_cnpj: "", endereco: "", telefone: "", email: "" }); setEditingId(null); setIsCreateOpen(true) }
-  const exportPdf = () => {
+  const exportPdf = async () => {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
+    const logo = await loadImageData(COMPANY.logoUrl)
+    if (logo) doc.addImage(logo, 'PNG', margin, margin - 12, 32, 32)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(16)
-    doc.text('Clientes', margin, margin)
+    doc.text(COMPANY.name, margin + (logo ? 40 : 0), margin)
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    doc.text(`${COMPANY.phone} • ${COMPANY.email}`, margin + (logo ? 40 : 0), margin + 12)
+    doc.text(COMPANY.address, margin + (logo ? 40 : 0), margin + 24)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(14)
+    doc.text('Clientes', margin, margin + 48)
     const rows = filteredClientes.map(c => [c.nome, c.email, c.telefone, c.endereco])
     autoTable(doc, {
-      startY: margin + 16,
+      startY: margin + 60,
       head: [[ 'Nome', 'Email', 'Telefone', 'Endereço' ]],
       body: rows,
       styles: { font: 'helvetica', fontSize: 10 },
@@ -189,19 +200,41 @@ export default function Clientes() {
                 <Label>Nome</Label>
                 <Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <Label>CPF</Label>
+                  <Input type="tel" inputMode="numeric" value={form.cpf_cnpj} onChange={(e) => setForm({ ...form, cpf_cnpj: e.target.value.replace(/\D/g,'').slice(0,11) })} />
+                </div>
                 <div>
                   <Label>Email</Label>
                   <Input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
                 </div>
                 <div>
                   <Label>Telefone</Label>
-                  <Input value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value })} />
+                  <Input type="tel" inputMode="numeric" value={form.telefone} onChange={(e) => setForm({ ...form, telefone: e.target.value.replace(/\D/g,'').slice(0,11) })} />
                 </div>
               </div>
-              <div>
-                <Label>Endereço</Label>
-                <Input value={form.endereco} onChange={(e) => setForm({ ...form, endereco: e.target.value })} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <Label>CEP</Label>
+                  <Input placeholder="Somente números" inputMode="numeric" onBlur={async (e) => {
+                    const cep = e.target.value.replace(/\D/g,'')
+                    if (cep.length === 8) {
+                      try {
+                        const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`)
+                        const j = await r.json()
+                        if (!j.erro) {
+                          const end = `${j.logradouro || ''}, ${j.bairro || ''} - ${j.localidade || ''}/${j.uf || ''}`.replace(/^[,\s]+|[,\s]+$/g,'')
+                          setForm(prev => ({ ...prev, endereco: end }))
+                        }
+                      } catch {}
+                    }
+                  }} />
+                </div>
+                <div>
+                  <Label>Endereço</Label>
+                  <Input value={form.endereco} onChange={(e) => setForm({ ...form, endereco: e.target.value })} />
+                </div>
               </div>
             </div>
             <DialogFooter>

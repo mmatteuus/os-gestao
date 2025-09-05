@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -14,6 +14,7 @@ import {
 import { toast } from "@/hooks/use-toast"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { COMPANY, loadImageData } from '@/lib/company'
 
 type Relatorio = {
   titulo: string
@@ -22,12 +23,24 @@ type Relatorio = {
   tipo: 'financeiro' | 'operacional' | 'vendas'
 }
 
-function generatePdfFor(relatorio: Relatorio) {
+async function generatePdfFor(relatorio: Relatorio) {
   try {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
     const line = 18
     let y = margin
+
+    // Company header
+    const logoData = await loadImageData(COMPANY.logoUrl)
+    if (logoData) doc.addImage(logoData, 'PNG', margin, y - 12, 32, 32)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(16)
+    doc.text(COMPANY.name, margin + (logoData ? 40 : 0), y)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(10)
+    doc.text(`${COMPANY.phone} • ${COMPANY.email}`, margin + (logoData ? 40 : 0), y + 12)
+    doc.text(COMPANY.address, margin + (logoData ? 40 : 0), y + 24)
+    y += line * 2
 
     // Cabeçalho
     doc.setFont('helvetica', 'bold')
@@ -77,6 +90,34 @@ function generatePdfFor(relatorio: Relatorio) {
 
 export default function Relatorios() {
   const [ativo, setAtivo] = useState<string | null>(null)
+  const [orders, setOrders] = useState<Array<{ created_at: string; total_value: number }>>([])
+  const [period, setPeriod] = useState<{ from?: string; to?: string }>({})
+  const [tipo, setTipo] = useState<string | null>(null)
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await fetch('/api/orders')
+        if (r.ok) {
+          const j = await r.json()
+          const data = (j?.data || []).map((o: any) => ({ created_at: o.created_at, total_value: Number(o.total_value || 0) }))
+          setOrders(data)
+        }
+      } catch {}
+    })()
+  }, [])
+
+  const faturamentoMensal = useMemo(() => {
+    const map = new Map<string, number>()
+    orders.forEach(o => {
+      const d = new Date(o.created_at)
+      if (period.from && new Date(o.created_at) < new Date(period.from)) return
+      if (period.to && new Date(o.created_at) > new Date(period.to)) return
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`
+      map.set(key, (map.get(key) || 0) + (o.total_value || 0))
+    })
+    return Array.from(map.entries()).sort().map(([m,v]) => ({ mes: m, valor: v }))
+  }, [orders, period])
   const relatorios: Relatorio[] = [
     { titulo: 'Faturamento Mensal', descricao: 'Relatório de faturamento por mês', icone: DollarSign, tipo: 'financeiro' },
     { titulo: 'Ordens de Serviço', descricao: 'Relatório detalhado das OS por período', icone: FileText, tipo: 'operacional' },
@@ -163,13 +204,34 @@ export default function Relatorios() {
                 </Button>
               </div>
               {ativo === relatorio.titulo && (
-                <div className="mt-4 text-sm text-muted-foreground">
-                  <p>Prévia do relatório: {relatorio.titulo}</p>
-                  <ul className="list-disc list-inside">
-                    <li>Período: último mês</li>
-                    <li>Registros: 25</li>
-                    <li>Status: pronto para exportação</li>
-                  </ul>
+                <div className="mt-4">
+                  {relatorio.titulo === 'Faturamento Mensal' ? (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <input type="date" className="border rounded px-2 py-1" value={period.from || ''} onChange={(e)=> setPeriod(p=>({ ...p, from: e.target.value }))} />
+                        <span className="text-sm">até</span>
+                        <input type="date" className="border rounded px-2 py-1" value={period.to || ''} onChange={(e)=> setPeriod(p=>({ ...p, to: e.target.value }))} />
+                      </div>
+                      <div className="w-full overflow-x-auto">
+                        <svg width="600" height="220">
+                          {faturamentoMensal.map((p,i) => {
+                            const max = Math.max(1, ...faturamentoMensal.map(x=>x.valor))
+                            const barH = Math.max(2, (p.valor / max) * 150)
+                            const x = 40 + i * 50
+                            const y = 200 - barH
+                            return (
+                              <g key={i}>
+                                <rect x={x} y={y} width={30} height={barH} fill="#1d4ed8" />
+                                <text x={x+15} y={210} fontSize="10" textAnchor="middle">{p.mes}</text>
+                              </g>
+                            )
+                          })}
+                        </svg>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Em breve, visualização interativa para {relatorio.titulo}.</p>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -198,4 +260,3 @@ export default function Relatorios() {
     </div>
   )
 }
-
