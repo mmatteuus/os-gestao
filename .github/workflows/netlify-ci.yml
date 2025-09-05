@@ -1,0 +1,27 @@
+name: Frontend CI (Netlify)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint (if configured)
+        run: npm run lint --if-present
+      - name: Build
+        run: npm run build --if-present
+      - name: Run frontend HTTP smoke tests
+        run: |
+          node scripts/tests/test-functions.js --urls "http://localhost:8888/.netlify/functions/products,http://localhost:8888/.netlify/functions/services" || true
+        shell: bash

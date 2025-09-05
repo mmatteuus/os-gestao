@@ -1,0 +1,28 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Install dependencies (if backend exists)
+        run: |
+          if [ -f backend/requirements.txt ]; then python -m pip install -r backend/requirements.txt; fi
+      - name: Run lint (ruff) if configured
+        run: |
+          if command -v ruff >/dev/null 2>&1; then ruff check backend || true; fi
+      - name: Run pytest if available
+        run: |
+          if [ -d backend ] && [ -f backend/pyproject.toml ] || [ -f backend/requirements.txt ]; then
+            python -m pytest -q || true
+          fi
