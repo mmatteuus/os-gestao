@@ -19,7 +19,7 @@
         "dev:public:cf:netlify": "concurrently -n NETLIFY,CF -c green,magenta \"npm:dev:netlify\" \".\\\\cloudflared.exe tunnel --no-autoupdate --url http://127.0.0.1:8888\""
     },
     "dependencies": {
-        "jspdf": "^2.5.1",
+        "jspdf": "^2.5.1","jspdf-autotable": "^3.8.2",
         "@hookform/resolvers": "^3.10.0",
         "@neondatabase/serverless": "^0.10.4",
         "@radix-ui/react-accordion": "^1.2.11",
@@ -97,3 +97,4 @@
         "vitest": "^3.2.4"
     }
 }
+
