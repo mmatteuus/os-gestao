@@ -4,7 +4,6 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
-import { supabase } from "@/integrations/supabase/client"
 import { 
   Code, 
   Smartphone, 
