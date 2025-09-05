@@ -7,7 +7,7 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { Search, ArrowLeft, Calendar, User, FileText, Download } from 'lucide-react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
-import { COMPANY, loadImageData } from '@/lib/company'
+import { getCompany, loadImageData } from '@/lib/company'
 
 interface OrdemServico {
   id: number
@@ -73,6 +73,7 @@ export default function PainelPublico() {
   const exportPdf = async () => {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
+    const COMPANY = getCompany()
     const logo = await loadImageData(COMPANY.logoUrl)
     if (logo) doc.addImage(logo, 'PNG', margin, margin - 12, 32, 32)
     doc.setFont('helvetica', 'bold')
