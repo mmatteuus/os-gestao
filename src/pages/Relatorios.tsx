@@ -15,6 +15,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
 export default function Relatorios() {
+  const [ativo, setAtivo] = useState<string | null>(null)
   const relatorios = [
     {
       titulo: "Faturamento Mensal",
@@ -116,7 +117,7 @@ export default function Relatorios() {
             </CardHeader>
             <CardContent>
               <div className="flex gap-2">
-                <Button className="flex-1" onClick={() => toast({ title: `Abrindo: ${relatorio.titulo}` })}>
+                <Button className="flex-1" onClick={() => setAtivo(relatorio.titulo)}>
                   <BarChart3 className="w-4 h-4 mr-2" />
                   Visualizar
                 </Button>
@@ -174,6 +175,16 @@ export default function Relatorios() {
                   <Download className="w-4 h-4" />
                 </Button>
               </div>
+              {ativo === relatorio.titulo && (
+                <div className="mt-4 text-sm text-muted-foreground">
+                  <p>Prévia do relatório: {relatorio.titulo}</p>
+                  <ul className="list-disc list-inside">
+                    <li>Período: último mês</li>
+                    <li>Registros: 25</li>
+                    <li>Status: pronto para exportação</li>
+                  </ul>
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}

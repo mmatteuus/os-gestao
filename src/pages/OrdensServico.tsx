@@ -18,8 +18,11 @@ export default function OrdensServico() {
   const [novaDesc, setNovaDesc] = useState("")
   const [novaOpen, setNovaOpen] = useState(false)
   const [ordens, setOrdens] = useState<OrdemServico[]>([])
+  const [produtos, setProdutos] = useState<Array<{ id: string | number; name: string; price?: number | null }>>([])
+  const [servicos, setServicos] = useState<Array<{ id: string | number; name: string; price?: number | null }>>([])
+  const [itens, setItens] = useState<Array<{ kind: 'produto' | 'servico'; id: string | number; nome: string; quantidade: number; unitario: number }>>([])
 
-  // Carregar lista inicial (GET)
+  // Carregar ordens
   useEffect(() => {
     (async () => {
       try {
@@ -48,6 +51,26 @@ export default function OrdensServico() {
     })()
   }, [])
 
+  // Carregar listas para composição de OS
+  useEffect(() => {
+    (async () => {
+      try {
+        const [rp, rs] = await Promise.all([
+          fetch('/.netlify/functions/products'),
+          fetch('/.netlify/functions/services'),
+        ])
+        if (rp.ok) {
+          const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await rp.json();
+          setProdutos((j?.data || []).map((p) => ({ id: p.id, name: p.name, price: p.price ?? 0 })))
+        }
+        if (rs.ok) {
+          const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await rs.json();
+          setServicos((j?.data || []).map((s) => ({ id: s.id, name: s.name, price: s.price ?? 0 })))
+        }
+      } catch (e) { if (import.meta.env.DEV) console.warn('Falha ao carregar listas', e) }
+    })()
+  }, [])
+
   const filtered = ordens.filter(
     (o) =>
       o.cliente.toLowerCase().includes(search.toLowerCase()) ||
@@ -67,18 +90,38 @@ export default function OrdensServico() {
         const json = await res.json()
         createdId = Number(json?.data?.id)
       }
-      const nextId = createdId ?? (Math.max(0, ...ordens.map((o) => o.id)) + 1)
+      const orderId = createdId ?? (Math.max(0, ...ordens.map((o) => o.id)) + 1)
+      for (const it of itens) {
+        const payload: {
+          order_id: number
+          product_id: string | number | null
+          service_id: string | number | null
+          quantity: number
+          unit_price: number
+        } = {
+          order_id: orderId,
+          product_id: it.kind === 'produto' ? it.id : null,
+          service_id: it.kind === 'servico' ? it.id : null,
+          quantity: it.quantidade,
+          unit_price: it.unitario,
+        }
+        await fetch('/.netlify/functions/order-items', { method: 'POST', headers, body: JSON.stringify(payload) })
+      }
+      await fetch('/.netlify/functions/orders', { method: 'PATCH', headers, body: JSON.stringify({ id: orderId, action: 'recalc' }) })
+
+      const totalLocal = itens.reduce((acc, i) => acc + i.quantidade * i.unitario, 0)
       setOrdens((prev) => [
         ...prev,
         {
-          id: nextId,
+          id: orderId,
           cliente: "Novo Cliente",
           status: "Em Andamento",
-          total: 0,
+          total: totalLocal,
           data_abertura: new Date().toISOString(),
         },
       ])
       setNovaDesc("")
+      setItens([])
       setNovaOpen(false)
     } catch (e) {
       if (import.meta.env.DEV) console.warn("Falha ao criar OS", e)
@@ -100,13 +143,76 @@ export default function OrdensServico() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Criar Nova OS</DialogTitle>
-              <DialogDescription>Informe uma descrição (opcional) e crie a OS</DialogDescription>
+              <DialogDescription>Informe uma descrição (opcional) e componha a OS</DialogDescription>
             </DialogHeader>
-            <Input
-              placeholder="Descrição da OS (opcional)"
-              value={novaDesc}
-              onChange={(e) => setNovaDesc(e.target.value)}
-            />
+            <div className="space-y-3">
+              <Input placeholder="Descrição da OS (opcional)" value={novaDesc} onChange={(e) => setNovaDesc(e.target.value)} />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="border rounded-md p-3">
+                  <div className="font-medium mb-2">Adicionar Serviço</div>
+                  <div className="flex gap-2 items-center">
+                    <select id="sel-servico" className="flex-1 border rounded px-2 py-1">{servicos.map(s => <option key={String(s.id)} value={String(s.id)}>{s.name}</option>)}</select>
+                    <Input id="qtd-servico" type="number" min={1} defaultValue={1} className="w-20" />
+                    <Input id="preco-servico" type="number" step="0.01" placeholder="Preço" className="w-28" />
+                    <Button variant="outline" onClick={() => {
+                      const sel = document.getElementById('sel-servico') as HTMLSelectElement
+                      if (!sel || !sel.value) return
+                      const svc = servicos.find(s => String(s.id) === sel.value)
+                      const qty = Number((document.getElementById('qtd-servico') as HTMLInputElement)?.value || '1')
+                      const priceInput = (document.getElementById('preco-servico') as HTMLInputElement)?.value
+                      const unit = priceInput ? Number(priceInput) : (svc?.price ?? 0)
+                      if (!svc) return
+                      setItens(prev => [...prev, { kind: 'servico', id: svc.id, nome: svc.name, quantidade: qty, unitario: unit }])
+                    }}>Adicionar</Button>
+                  </div>
+                </div>
+                <div className="border rounded-md p-3">
+                  <div className="font-medium mb-2">Adicionar Produto</div>
+                  <div className="flex gap-2 items-center">
+                    <select id="sel-produto" className="flex-1 border rounded px-2 py-1">{produtos.map(p => <option key={String(p.id)} value={String(p.id)}>{p.name}</option>)}</select>
+                    <Input id="qtd-produto" type="number" min={1} defaultValue={1} className="w-20" />
+                    <Input id="preco-produto" type="number" step="0.01" placeholder="Preço" className="w-28" />
+                    <Button variant="outline" onClick={() => {
+                      const sel = document.getElementById('sel-produto') as HTMLSelectElement
+                      if (!sel || !sel.value) return
+                      const prod = produtos.find(p => String(p.id) === sel.value)
+                      const qty = Number((document.getElementById('qtd-produto') as HTMLInputElement)?.value || '1')
+                      const priceInput = (document.getElementById('preco-produto') as HTMLInputElement)?.value
+                      const unit = priceInput ? Number(priceInput) : (prod?.price ?? 0)
+                      if (!prod) return
+                      setItens(prev => [...prev, { kind: 'produto', id: prod.id, nome: prod.name, quantidade: qty, unitario: unit }])
+                    }}>Adicionar</Button>
+                  </div>
+                </div>
+              </div>
+              {itens.length > 0 && (
+                <div className="border rounded-md">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Tipo</TableHead>
+                        <TableHead>Item</TableHead>
+                        <TableHead>Qtd</TableHead>
+                        <TableHead>Unitário</TableHead>
+                        <TableHead>Total</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {itens.map((i, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell>{i.kind}</TableCell>
+                          <TableCell>{i.nome}</TableCell>
+                          <TableCell>{i.quantidade}</TableCell>
+                          <TableCell>R$ {i.unitario.toFixed(2)}</TableCell>
+                          <TableCell>R$ {(i.quantidade * i.unitario).toFixed(2)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+              <div className="text-right text-sm text-muted-foreground">Total: R$ {itens.reduce((acc, i) => acc + i.quantidade * i.unitario, 0).toFixed(2)}</div>
+            </div>
             <DialogFooter>
               <Button onClick={criarOS}>Criar</Button>
             </DialogFooter>
@@ -114,12 +220,12 @@ export default function OrdensServico() {
         </Dialog>
       </div>
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardHeader>
           <CardTitle>Lista de Ordens</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex gap-4 mb-4">
+        <CardContent className="max-h-[65vh] overflow-auto">
+          <div className="flex gap-4 mb-4 sticky top-0 bg-card/60 backdrop-blur z-10 py-2">
             <Input
               placeholder="Buscar por cliente ou número da OS..."
               value={search}

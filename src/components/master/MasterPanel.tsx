@@ -1,5 +1,7 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useAuth, UserRole } from '@/contexts/AuthContext'
+import { useTheme } from 'next-themes'
+import { useNavigate } from 'react-router-dom'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -11,8 +13,11 @@ import { useToast } from '@/hooks/use-toast'
 export function MasterPanel() {
   const { user, switchRole } = useAuth()
   const { toast } = useToast()
+  const { setTheme, theme } = useTheme()
+  const navigate = useNavigate()
   const [codeCommand, setCodeCommand] = useState('')
   const [currentRole, setCurrentRole] = useState<UserRole>(user?.role || 'master')
+  const [openTheme, setOpenTheme] = useState(false)
 
   const executeCommand = () => {
     // Mock command execution
@@ -37,7 +42,7 @@ export function MasterPanel() {
     setCurrentRole(role)
     toast({
       title: "Perfil Alterado",
-      description: `Agora você está operando como: ${role}`,
+      description: `Agora vocÃª estÃ¡ operando como: ${role}`,
     })
   }
 
@@ -69,7 +74,7 @@ export function MasterPanel() {
             Alternar Perfil
           </CardTitle>
           <CardDescription>
-            Teste o sistema em diferentes níveis de acesso
+            Teste o sistema em diferentes nÃ­veis de acesso
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -155,7 +160,7 @@ export function MasterPanel() {
             <div className="flex items-center gap-3">
               <Settings className="w-8 h-8 text-primary" />
               <div>
-                <h3 className="font-medium">Configurações</h3>
+                <h3 className="font-medium">ConfiguraÃ§Ãµes</h3>
                 <p className="text-sm text-muted-foreground">Sistema geral</p>
               </div>
             </div>
@@ -168,3 +173,6 @@ export function MasterPanel() {
     </div>
   )
 }
+
+
+
