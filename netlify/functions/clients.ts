@@ -16,12 +16,13 @@ export const handler: Handler = async (event) => {
       const rows = await sql<{
         id: number | string
         name: string | null
+        cpf_cnpj: string | null
         email: string | null
         phone: string | null
         address: string | null
         created_at: string
       }>`
-        select id, name, email, phone, address, created_at
+        select id, name, cpf_cnpj, email, phone, address, created_at
         from public.clients
         order by created_at desc
         limit 200
@@ -31,30 +32,32 @@ export const handler: Handler = async (event) => {
 
     if (method === 'POST') {
       const body = event.body ? JSON.parse(event.body) : {}
-      const { name, email = null, phone = null, address = null } = body
+      const { name, cpf_cnpj = null, email = null, phone = null, address = null } = body
       if (!name) return { statusCode: 400, body: JSON.stringify({ error: 'name required' }) }
       const rows = await sql<{
         id: number | string
         name: string | null
+        cpf_cnpj: string | null
         email: string | null
         phone: string | null
         address: string | null
         created_at: string
       }>`
-        insert into public.clients (name, email, phone, address)
-        values (${name}, ${email}, ${phone}, ${address})
-        returning id, name, email, phone, address, created_at
+        insert into public.clients (name, cpf_cnpj, email, phone, address)
+        values (${name}, ${cpf_cnpj}, ${email}, ${phone}, ${address})
+        returning id, name, cpf_cnpj, email, phone, address, created_at
       `
       return { statusCode: 201, body: JSON.stringify({ data: rows[0] }) }
     }
 
     if (method === 'PUT' || method === 'PATCH') {
       const body = event.body ? JSON.parse(event.body) : {}
-      const { id, name, email = null, phone = null, address = null } = body
+      const { id, name, cpf_cnpj = null, email = null, phone = null, address = null } = body
       if (!id) return { statusCode: 400, body: JSON.stringify({ error: 'id required' }) }
       const rows = await sql<{
         id: number | string
         name: string | null
+        cpf_cnpj: string | null
         email: string | null
         phone: string | null
         address: string | null
@@ -62,11 +65,12 @@ export const handler: Handler = async (event) => {
       }>`
         update public.clients
         set name = coalesce(${name}, name),
+            cpf_cnpj = coalesce(${cpf_cnpj}, cpf_cnpj),
             email = coalesce(${email}, email),
             phone = coalesce(${phone}, phone),
             address = coalesce(${address}, address)
         where id = ${id}
-        returning id, name, email, phone, address, created_at
+        returning id, name, cpf_cnpj, email, phone, address, created_at
       `
       return { statusCode: 200, body: JSON.stringify({ data: rows[0] }) }
     }

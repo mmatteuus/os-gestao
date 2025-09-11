@@ -3,6 +3,7 @@
 create table if not exists public.clients (
   id bigserial primary key,
   name text not null,
+  cpf_cnpj text,
   email text,
   phone text,
   address text,

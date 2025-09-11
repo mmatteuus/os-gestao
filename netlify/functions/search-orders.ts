@@ -22,6 +22,7 @@ export const handler: Handler = async (event) => {
     const sql = neon(connectionString)
     const num = Number(q)
     const isNumeric = !isNaN(num)
+    const digits = q.replace(/\D/g, '')
 
     let rows: Array<{
       id: number
@@ -31,7 +32,7 @@ export const handler: Handler = async (event) => {
       client_name: string | null
     }>
 
-    if (isNumeric) {
+    if (isNumeric && digits.length <= 6) {
       rows = await sql<{
         id: number
         description: string | null
@@ -58,7 +59,13 @@ export const handler: Handler = async (event) => {
         select o.id, o.description, o.total_value, o.created_at, c.name as client_name
         from public.orders o
         left join public.clients c on c.id = o.client_id
-        where o.description ilike ${term} or c.name ilike ${term}
+        where 
+          o.description ilike ${term}
+          or c.name ilike ${term}
+          or (${digits} <> '' and (
+            regexp_replace(coalesce(c.cpf_cnpj,''), '[^0-9]', '', 'g') like '%' || ${digits} || '%'
+            or regexp_replace(coalesce(c.phone,''), '[^0-9]', '', 'g') like '%' || ${digits} || '%'
+          ))
         order by o.created_at desc
         limit 25
       `

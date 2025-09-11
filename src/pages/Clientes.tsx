@@ -68,13 +68,13 @@ export default function Clientes() {
         const res = await apiFetch('clients')
         if (!res.ok) return
         const json = await res.json()
-        const data = (json?.data || []) as Array<{ id: string | number, name?: string | null, email?: string | null, phone?: string | null, address?: string | null }>
+        const data = (json?.data || []) as Array<{ id: string | number, name?: string | null, cpf_cnpj?: string | null, email?: string | null, phone?: string | null, address?: string | null }>
         if (data.length) {
           const mapped: Cliente[] = data.map((c, idx) => ({
             id: idx + 1,
             serverId: c.id,
             nome: c.name ?? '-',
-            cpf_cnpj: '-',
+            cpf_cnpj: c.cpf_cnpj ?? '-',
             endereco: c.address ?? '-',
             telefone: c.phone ?? '-',
             email: c.email ?? '-',
@@ -113,10 +113,10 @@ export default function Clientes() {
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(14)
     doc.text('Clientes', margin, margin + 48)
-    const rows = filteredClientes.map(c => [c.nome, c.email, c.telefone, c.endereco])
+    const rows = filteredClientes.map(c => [c.nome, c.cpf_cnpj, c.email, c.telefone, c.endereco])
     autoTable(doc, {
       startY: margin + 60,
-      head: [[ 'Nome', 'Email', 'Telefone', 'Endereço' ]],
+      head: [[ 'Nome', 'CPF/CNPJ', 'Email', 'Telefone', 'Endereço' ]],
       body: rows,
       styles: { font: 'helvetica', fontSize: 10 },
       headStyles: { fillColor: [30, 64, 175] },
@@ -134,7 +134,7 @@ export default function Clientes() {
 
   const save = async () => {
     if (!form.nome.trim()) return toast({ title: 'Nome é obrigatório' })
-    const payload = { name: form.nome, email: form.email || null, phone: form.telefone || null, address: form.endereco || null }
+    const payload = { name: form.nome, cpf_cnpj: form.cpf_cnpj || null, email: form.email || null, phone: form.telefone || null, address: form.endereco || null }
     if (editingId) {
       const current = clientes.find(c => c.id === editingId)
       const serverId = current?.serverId
