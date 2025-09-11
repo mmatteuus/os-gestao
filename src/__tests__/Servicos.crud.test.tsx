@@ -11,7 +11,7 @@ describe('Serviços page - CRUD buttons', () => {
     fetchSpy.mockReset()
     fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString()
-      if (url.includes('/.netlify/functions/services')) {
+      if (url.includes('/api/services')) {
         const method = (init?.method || 'GET').toUpperCase()
         if (method === 'GET') return { ok: true, json: async () => ({ data: [] }) } as Response
         if (method === 'POST') return { ok: true, json: async () => ({ data: { id: 301, name: 'Serv T', description: '', price: 10 } }) } as Response
@@ -42,7 +42,7 @@ describe('Serviços page - CRUD buttons', () => {
     fireEvent.click(di.getByRole('button', { name: /salvar/i }))
 
     await waitFor(() => expect(screen.getByText('Serviço Teste')).toBeTruthy())
-    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/.netlify/functions/services'), expect.objectContaining({ method: 'POST' }))
+    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/api/services'), expect.objectContaining({ method: 'POST' }))
 
     const editBtns = screen.getAllByRole('button', { name: /editar servi/i })
     const editBtn = editBtns[editBtns.length - 1]
@@ -61,7 +61,7 @@ describe('Serviços page - CRUD buttons', () => {
       // garante que houve tentativa de deletar
       expect(
         fetchSpy.mock.calls.some(
-          (c) => String(c[0]).includes('/.netlify/functions/services') && (c[1] as RequestInit | undefined)?.method === 'DELETE'
+          (c) => String(c[0]).includes('/api/services') && (c[1] as RequestInit | undefined)?.method === 'DELETE'
         )
       ).toBe(true)
     })

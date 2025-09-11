@@ -17,7 +17,7 @@ test('Login form renders and allows submitting with valid credentials', async ()
 
 	const cpfInput = screen.getByLabelText(/cpf/i)
 	const passwordInput = screen.getByLabelText(/senha/i)
-	const submit = screen.getByRole('button', { name: /entrar/i })
+	const submit = screen.getByRole('button', { name: /^entrar$/i })
 
 	fireEvent.change(cpfInput, { target: { value: '000.000.000-00' } })
 	fireEvent.change(passwordInput, { target: { value: '123456' } })
@@ -44,7 +44,7 @@ test('Login shows error on invalid credentials', async () => {
 
 	const cpfInput = screen.getByLabelText(/cpf/i)
 	const passwordInput = screen.getByLabelText(/senha/i)
-	const submit = screen.getByRole('button', { name: /entrar/i })
+	const submit = screen.getByRole('button', { name: /^entrar$/i })
 
 	fireEvent.change(cpfInput, { target: { value: '000.000.000-00' } })
 	fireEvent.change(passwordInput, { target: { value: 'wrongpass' } })

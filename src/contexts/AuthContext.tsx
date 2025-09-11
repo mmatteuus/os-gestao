@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (cpf: string, password: string): Promise<boolean> => {
     try {
-      const res = await fetch('/.netlify/functions/auth-login', {
+      const res = await fetch('/api/auth-login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ cpf, password }),
@@ -87,19 +87,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true
       }
     } catch (e) { if (import.meta.env.DEV) console.warn('auth-login fallback', e) }
-    // fallback mock
-    const foundUser = mockUsers.find(u => u.cpf === cpf)
-    if (foundUser && (password === '123456' || password === 'master123')) {
-      setUser(foundUser)
-      setIsAuthenticated(true)
-      localStorage.setItem('currentUser', JSON.stringify(foundUser))
-      return true
+    // fallback mock (somente em desenvolvimento)
+    if (import.meta.env.DEV) {
+      const foundUser = mockUsers.find(u => u.cpf === cpf)
+      if (foundUser && (password === '123456' || password === 'master123')) {
+        setUser(foundUser)
+        setIsAuthenticated(true)
+        localStorage.setItem('currentUser', JSON.stringify(foundUser))
+        return true
+      }
     }
     return false
   }
 
   const logout = () => {
-    try { fetch('/.netlify/functions/auth-logout', { method: 'POST' }) } catch (e) { if (import.meta.env.DEV) console.warn('auth-logout error', e) }
+    try { fetch('/api/auth-logout', { method: 'POST' }) } catch (e) { if (import.meta.env.DEV) console.warn('auth-logout error', e) }
     setUser(null)
     setIsAuthenticated(false)
     localStorage.removeItem('currentUser')

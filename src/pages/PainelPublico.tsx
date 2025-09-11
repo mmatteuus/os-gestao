@@ -8,6 +8,7 @@ import { Search, ArrowLeft, Calendar, User, FileText, Download } from 'lucide-re
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { getCompany, loadImageData } from '@/lib/company'
+import { downloadXlsx } from '@/lib/utils'
 
 interface OrdemServico {
   id: number
@@ -150,12 +151,24 @@ export default function PainelPublico() {
                   <h3 className="text-2xl font-semibold">
                     {ordens.length === 1 ? 'Ordem de Serviço' : `${ordens.length} Ordens de Serviço`}
                   </h3>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline">{ordens.length} resultado(s)</Badge>
-                    <Button variant="outline" size="sm" onClick={exportPdf}>
-                      <Download className="w-4 h-4 mr-2" /> Exportar PDF
-                    </Button>
-                  </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline">{ordens.length} resultado(s)</Badge>
+                  <Button variant="outline" size="sm" onClick={exportPdf}>
+                    <Download className="w-4 h-4 mr-2" /> Exportar PDF
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => {
+                    const rows = ordens.map(o => ({
+                      OS: o.id,
+                      Cliente: o.cliente?.nome || '-',
+                      Titulo: o.titulo,
+                      Data: new Date(o.created_at).toLocaleDateString('pt-BR'),
+                      Total: o.total,
+                    }))
+                    downloadXlsx('pesquisa_os.xlsx', rows)
+                  }}>
+                    <Download className="w-4 h-4 mr-2" /> Exportar Excel
+                  </Button>
+                </div>
                 </div>
                 <div className="grid gap-6">
                   {ordens.map((ordem) => (

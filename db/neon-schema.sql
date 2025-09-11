@@ -63,6 +63,15 @@ create table if not exists public.order_items (
   created_at timestamptz not null default now()
 );
 
+-- Attachments for OS (images/documents)
+create table if not exists public.order_attachments (
+  id bigserial primary key,
+  order_id bigint references public.orders(id) on delete cascade,
+  content_type text not null,
+  data_base64 text not null,
+  created_at timestamptz not null default now()
+);
+
 create table if not exists public.expenses (
   id bigserial primary key,
   description text not null,

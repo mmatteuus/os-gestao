@@ -12,6 +12,13 @@ export default defineConfig({
 		globals: true,
 		setupFiles: './src/setupTests.ts',
 		passWithNoTests: true,
+		exclude: [
+			'**/node_modules/**',
+			'**/dist/**',
+			'tests/**',
+			'os-gestao/**',
+			'tmp-landing/**',
+		],
 	},
 })
 

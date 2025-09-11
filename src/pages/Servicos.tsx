@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Plus, Search, Edit, Trash2 } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { toast } from "@/hooks/use-toast"
+import { downloadXlsx } from "@/lib/utils"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
@@ -162,6 +163,14 @@ export default function Servicos() {
           <h1 className="text-3xl font-bold tracking-tight">Serviços</h1>
           <p className="text-muted-foreground">Gerencie seus serviços oferecidos</p>
         </div>
+        <Button variant="outline" onClick={() => {
+          const rows = filteredServicos.map(s => ({
+            Nome: s.nome,
+            Descricao: s.descricao,
+            Preco: s.preco,
+          }))
+          downloadXlsx('servicos.xlsx', rows)
+        }}>Exportar Excel</Button>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo Serviço</Button>

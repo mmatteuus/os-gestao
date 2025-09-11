@@ -42,7 +42,7 @@ export default function Login() {
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/.netlify/functions/auth-login', {
+      const res = await fetch('/api/auth-login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ stack_token: token })

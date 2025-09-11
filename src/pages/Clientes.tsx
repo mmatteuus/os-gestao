@@ -27,7 +27,7 @@ import { toast } from "@/hooks/use-toast"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { getCompany, loadImageData } from '@/lib/company'
-import { COMPANY, loadImageData } from '@/lib/company'
+import { downloadXlsx } from '@/lib/utils'
 
 type Cliente = {
   id: number
@@ -185,6 +185,16 @@ export default function Clientes() {
         
         <div className="flex gap-2">
         <Button variant="outline" onClick={exportPdf}>Exportar PDF</Button>
+        <Button variant="outline" onClick={() => {
+          const rows = filteredClientes.map(c => ({
+            Nome: c.nome,
+            Email: c.email,
+            Telefone: c.telefone,
+            Endereco: c.endereco,
+            OrdensAtivas: c.ordensAtivas,
+          }))
+          downloadXlsx('clientes.xlsx', rows)
+        }}>Exportar Excel</Button>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}>

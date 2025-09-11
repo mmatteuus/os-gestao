@@ -12,7 +12,7 @@ describe('Clientes page - CRUD buttons', () => {
     fetchSpy.mockReset()
     fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString()
-      if (url.includes('/.netlify/functions/clients')) {
+      if (url.includes('/api/clients')) {
         const method = (init?.method || 'GET').toUpperCase()
         if (method === 'GET') {
           return { ok: true, json: async () => ({ data: [] }) } as Response
@@ -52,7 +52,7 @@ describe('Clientes page - CRUD buttons', () => {
     await waitFor(() => {
       expect(screen.getByText('Cliente Teste')).toBeTruthy()
     })
-    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/.netlify/functions/clients'), expect.objectContaining({ method: 'POST' }))
+    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/api/clients'), expect.objectContaining({ method: 'POST' }))
   })
 
   test('edits an existing client via edit button', async () => {
@@ -102,6 +102,6 @@ describe('Clientes page - CRUD buttons', () => {
     await waitFor(() => {
       expect(screen.queryByText('Cliente X')).toBeNull()
     })
-    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/.netlify/functions/clients'), expect.objectContaining({ method: 'DELETE' }))
+    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/api/clients'), expect.objectContaining({ method: 'DELETE' }))
   })
 })
