@@ -72,6 +72,33 @@ export default function PainelPublico() {
   const formatCurrency = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
   const formatDate = (s: string) => new Date(s).toLocaleDateString('pt-BR')
 
+  // Máscara amigável quando o usuário digita apenas dígitos (telefone/CPF/CNPJ)
+  function maskDigitsInput(raw: string) {
+    const hasLetters = /[A-Za-z]/.test(raw)
+    if (hasLetters) return raw
+    const d = raw.replace(/\D/g, '')
+    if (d.length === 0) return ''
+    // Telefone (10 ou 11 dígitos)
+    if (d.length === 11) return d.replace(/(\d{2})(\d{5})(\d{4}).*/, '($1) $2-$3')
+    if (d.length === 10) return d.replace(/(\d{2})(\d{4})(\d{4}).*/, '($1) $2-$3')
+    // CPF progressivo (até 11)
+    if (d.length <= 11) {
+      if (d.length <= 3) return d
+      if (d.length <= 6) return d.replace(/(\d{3})(\d+)/, '$1.$2')
+      if (d.length <= 9) return d.replace(/(\d{3})(\d{3})(\d+)/, '$1.$2.$3')
+      return d.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2}).*/, '$1.$2.$3-$4')
+    }
+    // CNPJ progressivo (até 14)
+    if (d.length <= 14) {
+      if (d.length <= 2) return d
+      if (d.length <= 5) return d.replace(/(\d{2})(\d+)/, '$1.$2')
+      if (d.length <= 8) return d.replace(/(\d{2})(\d{3})(\d+)/, '$1.$2.$3')
+      if (d.length <= 12) return d.replace(/(\d{2})(\d{3})(\d{3})(\d+)/, '$1.$2.$3/$4')
+      return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2}).*/, '$1.$2.$3/$4-$5')
+    }
+    return raw
+  }
+
   const exportPdf = async () => {
     const doc = new jsPDF({ unit: 'pt', format: 'a4' })
     const margin = 40
@@ -118,9 +145,9 @@ export default function PainelPublico() {
         <div className="container mx-auto max-w-3xl">
           <div className="flex gap-3">
             <Input
-              placeholder="Ex: 123 ou 'Manutenção sistema'"
+              placeholder="Busque por nome, CPF/CNPJ, telefone ou nº da OS"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearchTerm(maskDigitsInput(e.target.value))}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             />
             <Button onClick={handleSearch} disabled={loading}>
