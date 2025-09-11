@@ -28,9 +28,12 @@ interface LandingConfig {
 export default function LandingPage() {
   const [configs, setConfigs] = useState<Record<string, unknown>>({})
   const [loading, setLoading] = useState(true)
+  const [scriptText, setScriptText] = useState<string>("")
 
   useEffect(() => {
     loadConfigs()
+    // carrega o script solicitado para exibição e download
+    fetch('/extract-main-page.mjs').then(r => r.text()).then(setScriptText).catch(() => setScriptText(""))
   }, [])
 
   const loadConfigs = async () => {
@@ -108,23 +111,21 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
+      {/* Hero Section (substituída pelo script solicitado) */}
       <section className="pt-24 pb-16 px-6">
         <div className="container mx-auto text-center">
-          <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-primary bg-clip-text text-transparent">
-            {hero.title || "Engenheiro de Software"}
-          </h1>
+          <h1 className="text-4xl md:text-6xl font-bold mb-6 bg-gradient-primary bg-clip-text text-transparent">Ferramenta: extract-main-page.mjs</h1>
           <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-3xl mx-auto">
-            {hero.subtitle || "Técnico em desenvolvimento de sistemas com suporte presencial e online, manutenção e soluções sob demanda"}
+            Script Node para consolidar a página principal de um repositório e seus imports locais em um único arquivo .tsx.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" className="gap-2" onClick={() => document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth' })}>
+            <Button size="lg" className="gap-2" onClick={() => window.open('/extract-main-page.mjs', '_blank')}>
               <ArrowRight className="w-5 h-5" />
-              Peça um Orçamento
+              Baixar Script
             </Button>
-            <Button variant="outline" size="lg" className="gap-2" onClick={() => window.open('tel:+5511999999999')}>
-              <Phone className="w-5 h-5" />
-              Resolva seu Problema Hoje
+            <Button variant="outline" size="lg" className="gap-2" onClick={() => navigator.clipboard.writeText(scriptText)} disabled={!scriptText}>
+              <Code className="w-5 h-5" />
+              Copiar Código
             </Button>
           </div>
         </div>
@@ -184,40 +185,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Projects Section */}
-      <section id="projetos" className="py-16 px-6 bg-muted/30">
+      {/* Código do script */}
+      <section className="py-6 px-6 bg-muted/30">
         <div className="container mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold mb-4">Projetos</h2>
-            <p className="text-lg text-muted-foreground">Casos de sucesso com soluções práticas</p>
-          </div>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {[1, 2, 3].map((index) => (
-              <Card key={index} className="border-border">
-                <CardContent className="p-6">
-                  <div className="h-48 bg-gradient-primary rounded-lg mb-4 flex items-center justify-center">
-                    <Code className="w-16 h-16 text-white" />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-2">Sistema de Gestão</h3>
-                  <div className="space-y-3 text-sm">
-                    <div>
-                      <span className="font-medium text-destructive">Problema:</span>
-                      <p className="text-muted-foreground">Controle manual de processos causava perdas e ineficiência</p>
-                    </div>
-                    <div>
-                      <span className="font-medium text-warning">Solução:</span>
-                      <p className="text-muted-foreground">Desenvolvimento de sistema web personalizado</p>
-                    </div>
-                    <div>
-                      <span className="font-medium text-success">Resultado:</span>
-                      <p className="text-muted-foreground">Redução de 70% no tempo de processamento</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Card className="border-border">
+            <CardContent className="p-0">
+              <pre className="text-left text-sm overflow-auto p-4 max-h-[60vh]"><code>{scriptText || '// carregando...'}</code></pre>
+            </CardContent>
+          </Card>
         </div>
       </section>
 
