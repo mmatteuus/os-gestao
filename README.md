@@ -83,3 +83,5 @@ npm run build
 ## Notas
 - `netlify/functions/_auth.ts` centraliza a checagem de `API_ROUTE_KEY` e respeita `ENFORCE_API_ROUTE_KEY`.
 - O link de navegação "Colaboradores" aponta para `/prestadores`.
+ 
+_Nota de deploy_: este arquivo foi atualizado para disparar um novo build no Netlify.
