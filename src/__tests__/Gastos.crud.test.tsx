@@ -11,7 +11,7 @@ describe('Gastos page - CRUD buttons', () => {
     fetchSpy.mockReset()
     fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString()
-      if (url.includes('/.netlify/functions/expenses')) {
+      if (url.includes('/api/expenses')) {
         const method = (init?.method || 'GET').toUpperCase()
         if (method === 'GET') return { ok: true, json: async () => ({ data: [] }) } as Response
         if (method === 'POST') return { ok: true, json: async () => ({ data: { id: 401, description: 'Gasto T', category: 'Geral', expense_date: '2024-01-01', value: 1 } }) } as Response
@@ -40,7 +40,7 @@ describe('Gastos page - CRUD buttons', () => {
     fireEvent.click(di.getByRole('button', { name: /salvar/i }))
 
     await waitFor(() => expect(screen.getByText('Gasto Teste')).toBeTruthy())
-    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/.netlify/functions/expenses'), expect.objectContaining({ method: 'POST' }))
+    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/api/expenses'), expect.objectContaining({ method: 'POST' }))
 
     // edit (primeiro registro)
     const editBtn = screen.getAllByRole('button', { name: /editar gasto/i })[0]
@@ -60,7 +60,7 @@ describe('Gastos page - CRUD buttons', () => {
     await waitFor(() => {
       expect(
         fetchSpy.mock.calls.some(
-          (c) => String(c[0]).includes('/.netlify/functions/expenses') && (c[1] as RequestInit | undefined)?.method === 'DELETE'
+          (c) => String(c[0]).includes('/api/expenses') && (c[1] as RequestInit | undefined)?.method === 'DELETE'
         )
       ).toBe(true)
     })

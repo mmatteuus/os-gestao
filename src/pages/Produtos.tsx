@@ -13,6 +13,7 @@ import { useEffect } from "react"
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { getCompany, loadImageData } from '@/lib/company'
+import { downloadXlsx } from '@/lib/utils'
 
 interface ServerProduct {
   id: string | number
@@ -185,6 +186,15 @@ export default function Produtos() {
         </div>
         <div className="flex gap-2">
         <Button variant="outline" onClick={exportPdf}>Exportar PDF</Button>
+        <Button variant="outline" onClick={() => {
+          const rows = filteredProdutos.map(p => ({
+            Nome: p.nome,
+            Descricao: p.descricao,
+            PrecoVenda: p.preco_venda,
+            Custo: p.custo,
+          }))
+          downloadXlsx('produtos.xlsx', rows)
+        }}>Exportar Excel</Button>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo Produto</Button>

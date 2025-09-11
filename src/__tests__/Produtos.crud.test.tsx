@@ -11,7 +11,7 @@ describe('Produtos page - CRUD buttons', () => {
     fetchSpy.mockReset()
     fetchSpy.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString()
-      if (url.includes('/.netlify/functions/products')) {
+      if (url.includes('/api/products')) {
         const method = (init?.method || 'GET').toUpperCase()
         if (method === 'GET') {
           return { ok: true, json: async () => ({ data: [] }) } as Response
@@ -49,7 +49,7 @@ describe('Produtos page - CRUD buttons', () => {
     fireEvent.click(di.getByRole('button', { name: /salvar/i }))
 
     await waitFor(() => expect(screen.getByText('Produto Teste')).toBeTruthy())
-    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/.netlify/functions/products'), expect.objectContaining({ method: 'POST' }))
+    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/api/products'), expect.objectContaining({ method: 'POST' }))
 
     // edit
     const editBtn = screen.getByRole('button', { name: /editar produto/i })
@@ -67,6 +67,6 @@ describe('Produtos page - CRUD buttons', () => {
     fireEvent.click(delBtn)
     fireEvent.click(await screen.findByRole('button', { name: /remover/i }))
     await waitFor(() => expect(screen.queryByText('Produto Editado')).toBeNull())
-    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/.netlify/functions/products'), expect.objectContaining({ method: 'DELETE' }))
+    expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining('/api/products'), expect.objectContaining({ method: 'DELETE' }))
   })
 })
