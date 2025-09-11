@@ -1,20 +1,22 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "./AppSidebar"
 import { ThemeToggle } from "./ThemeToggle"
-import { Bell, Search, LogOut, Crown, Globe } from "lucide-react"
+import { Bell, Search, LogOut, Crown, Globe, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAuth } from "@/contexts/AuthContext"
 import { MasterPanel } from "@/components/master/MasterPanel"
 import { Badge } from "@/components/ui/badge"
 import { useLocation, useNavigate } from "react-router-dom"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 interface AppLayoutProps {
   children: React.ReactNode
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const { user, logout } = useAuth()
+  const { user, logout, switchRole } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const currentPath = location.pathname
@@ -25,7 +27,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         
         <div className="flex-1 flex flex-col">
           {/* Header */}
-          <header className="h-16 border-b bg-card/50 backdrop-blur-sm flex items-center justify-between px-6">
+          <header className="min-h-16 border-b bg-card/50 backdrop-blur-sm flex flex-wrap items-center justify-between gap-2 px-4 py-2">
             <div className="flex items-center gap-4">
               <SidebarTrigger className="hover:bg-accent rounded-md p-2" />
               
@@ -39,12 +41,43 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
             
             <div className="flex items-center gap-3">
-              {user?.role === 'master' && (
-                <Badge variant="outline" className="gap-1">
-                  <Crown className="w-3 h-3" />
-                  Master
-                </Badge>
-              )}
+              {user?.role === 'master' ? (
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="gap-1">
+                    <Crown className="w-3 h-3" />
+                    Master
+                  </Badge>
+                  {/* Desktop role switcher */}
+                  <div className="hidden md:flex items-center gap-2">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <Select defaultValue={user.role} onValueChange={(v) => switchRole(v as any)}>
+                      <SelectTrigger className="h-8 w-[140px]">
+                        <SelectValue placeholder="Perfil" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="master">Master</SelectItem>
+                        <SelectItem value="gerente">Gerente</SelectItem>
+                        <SelectItem value="colaborador">Colaborador</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {/* Mobile role switcher */}
+                  <div className="md:hidden">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="icon" aria-label="Trocar perfil">
+                          <Users className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="min-w-[160px]">
+                        <DropdownMenuItem onClick={() => switchRole('master' as any)}>Master</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => switchRole('gerente' as any)}>Gerente</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => switchRole('colaborador' as any)}>Colaborador</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              ) : null}
               
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="w-4 h-4" />

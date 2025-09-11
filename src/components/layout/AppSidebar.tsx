@@ -13,6 +13,9 @@ import {
 } from "lucide-react"
 import { NavLink, useLocation } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 import {
   Sidebar,
@@ -43,7 +46,7 @@ export function AppSidebar() {
   const location = useLocation()
   const currentPath = location.pathname
   const collapsed = state === "collapsed"
-  const { user, hasPermission } = useAuth()
+  const { user, hasPermission, switchRole } = useAuth()
 
   const isActive = (path: string) => currentPath === path
   
@@ -119,6 +122,47 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {user?.role === 'master' && (
+          <SidebarGroup>
+            <SidebarGroupLabel className={`text-slate-900 ${collapsed ? "sr-only" : ""}`}>
+              Perfil
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              {collapsed ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="w-full" aria-label="Trocar perfil">
+                      <Users className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[160px]">
+                    <DropdownMenuItem onClick={() => switchRole('master' as any)}>Master</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => switchRole('gerente' as any)}>Gerente</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => switchRole('colaborador' as any)}>Colaborador</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <div className="space-y-2">
+                  <div className="text-xs text-muted-foreground">Alternar Perfil</div>
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <Select defaultValue={user.role} onValueChange={(v) => switchRole(v as any)}>
+                      <SelectTrigger className="h-8 w-full">
+                        <SelectValue placeholder="Perfil" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="master">Master</SelectItem>
+                        <SelectItem value="gerente">Gerente</SelectItem>
+                        <SelectItem value="colaborador">Colaborador</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              )}
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
     </Sidebar>
   )
