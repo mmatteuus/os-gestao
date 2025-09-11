@@ -1,0 +1,26 @@
+name: Migrate DB (prod)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    name: Run DB migrations on Neon (prod)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Run migrations
+        run: npm run db:migrate
+        env:
+          # Set this secret in GitHub: Settings → Secrets and variables → Actions
+          # Use the Neon POOLER connection string for production
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+
