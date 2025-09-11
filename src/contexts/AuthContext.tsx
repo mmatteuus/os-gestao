@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { apiFetch } from '@/lib/api'
 
 export type UserRole = 'master' | 'gerente' | 'colaborador'
 
@@ -67,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (cpf: string, password: string): Promise<boolean> => {
     try {
-      const res = await fetch('/api/auth-login', {
+      const res = await apiFetch('auth-login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ cpf, password }),
@@ -101,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
-    try { fetch('/api/auth-logout', { method: 'POST' }) } catch (e) { if (import.meta.env.DEV) console.warn('auth-logout error', e) }
+    try { apiFetch('auth-logout', { method: 'POST' } as any) } catch (e) { if (import.meta.env.DEV) console.warn('auth-logout error', e) }
     setUser(null)
     setIsAuthenticated(false)
     localStorage.removeItem('currentUser')

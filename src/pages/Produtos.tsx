@@ -14,6 +14,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { getCompany, loadImageData } from '@/lib/company'
 import { downloadXlsx } from '@/lib/utils'
+import { apiFetch } from '@/lib/api'
 
 interface ServerProduct {
   id: string | number
@@ -48,7 +49,7 @@ export default function Produtos() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/products')
+        const res = await apiFetch('products')
         if (!res.ok) throw new Error('fail')
         const json = await res.json()
         const data = (json?.data || []) as ServerProduct[]
@@ -92,7 +93,7 @@ export default function Produtos() {
         if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
         
-        const res = await fetch('/api/products', {
+        const res = await apiFetch('products', {
           method: 'PUT',
           headers,
           body: JSON.stringify({ id: serverId, name: form.nome, description: form.descricao, price: preco })
@@ -109,7 +110,7 @@ export default function Produtos() {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
         
-        const res = await fetch('/api/products', {
+        const res = await apiFetch('products', {
           method: 'POST',
           headers,
           body: JSON.stringify({ name: form.nome, description: form.descricao, price: preco, stock: 0 })
@@ -164,7 +165,7 @@ export default function Produtos() {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
         
-        await fetch('/api/products', {
+        await apiFetch('products', {
           method: 'DELETE',
           headers,
           body: JSON.stringify({ id: serverId })

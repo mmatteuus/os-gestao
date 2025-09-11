@@ -99,7 +99,7 @@ export default function Relatorios() {
   useEffect(() => {
     (async () => {
       try {
-        const r = await fetch('/api/orders')
+        const r = await (await import('@/lib/api')).apiFetch('orders')
         if (r.ok) {
           const j = await r.json()
           const data = (j?.data || []).map((o: any) => ({ created_at: o.created_at, total_value: Number(o.total_value || 0) }))

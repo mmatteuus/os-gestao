@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiFetch } from '@/lib/api'
 import { useAuth } from '@/contexts/AuthContext'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -42,7 +43,7 @@ export default function Login() {
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/auth-login', {
+      const res = await apiFetch('auth-login', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ stack_token: token })

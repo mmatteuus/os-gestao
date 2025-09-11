@@ -6,6 +6,7 @@ import { Plus, Search, Edit, Trash2 } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { toast } from "@/hooks/use-toast"
 import { downloadXlsx } from "@/lib/utils"
+import { apiFetch } from "@/lib/api"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
@@ -40,7 +41,7 @@ export default function Servicos() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/services')
+        const res = await apiFetch('services')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, name: string, description?: string | null, price?: number | null }>
@@ -73,7 +74,7 @@ export default function Servicos() {
     setIsEditOpen(true)
     ;(async () => {
       try {
-        const pr = await fetch('/api/products')
+        const pr = await apiFetch('products')
         if (pr.ok) {
           const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await pr.json()
           setProdutos(j.data || [])
@@ -83,7 +84,7 @@ export default function Servicos() {
       try {
         const serverId = s.serverId
         if (serverId) {
-          const cr = await fetch('/api/service-composition?service_id=' + encodeURIComponent(String(serverId)))
+          const cr = await apiFetch('service-composition?service_id=' + encodeURIComponent(String(serverId)))
           if (cr.ok) {
             const cj: { data?: Array<{ id: string | number; product_id: string | number; quantity: number; unit_price: number | null; name: string | null }> } = await cr.json()
             setComp((cj.data || []).map(i => ({ id: i.id, product_id: i.product_id, quantity: i.quantity, unit_price: i.unit_price, name: i.name || '-' })))
@@ -102,7 +103,7 @@ export default function Servicos() {
       try {
         if (serverId) {
           const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const res = await fetch('/api/services', {
+          const res = await apiFetch('services', {
             method: 'PUT',
             headers,
             body: JSON.stringify({ id: serverId, name: form.nome, description: form.descricao, price: preco })
@@ -118,7 +119,7 @@ export default function Servicos() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const res = await fetch('/api/services', {
+        const res = await apiFetch('services', {
           method: 'POST',
           headers,
           body: JSON.stringify({ name: form.nome, description: form.descricao, price: preco })
@@ -143,7 +144,7 @@ export default function Servicos() {
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        await fetch('/api/services', {
+        await apiFetch('services', {
           method: 'DELETE',
           headers,
           body: JSON.stringify({ id: serverId })
@@ -275,7 +276,7 @@ export default function Servicos() {
                                   const headers: Record<string, string> = { 'content-type': 'application/json' }
                                   const payload = { service_id: svc.serverId, product_id: compSel, quantity: Number(compQty || '1'), unit_price: compUnit ? Number(compUnit) : null }
                                   try {
-                                  const r = await fetch('/api/service-composition', { method: 'POST', headers, body: JSON.stringify(payload) })
+                                  const r = await apiFetch('service-composition', { method: 'POST', headers, body: JSON.stringify(payload) })
                                     if (r.ok) {
                                       const j = await r.json()
                                       const prod = produtos.find(p => String(p.id) === String(compSel))
@@ -307,7 +308,7 @@ export default function Servicos() {
                                           <TableCell className="text-right">
                                             <Button variant="ghost" size="icon" onClick={async () => {
                                               try {
-                                                const r = await fetch('/api/service-composition', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: item.id }) })
+                                                const r = await apiFetch('service-composition', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: item.id }) })
                                                 if (r.ok) setComp(prev => prev.filter(x => x.id !== item.id))
                                               } catch {}
                                             }}>

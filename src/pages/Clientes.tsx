@@ -28,6 +28,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { getCompany, loadImageData } from '@/lib/company'
 import { downloadXlsx } from '@/lib/utils'
+import { apiFetch } from '@/lib/api'
 
 type Cliente = {
   id: number
@@ -64,7 +65,7 @@ export default function Clientes() {
     (async () => {
       try {
         
-        const res = await fetch('/api/clients')
+        const res = await apiFetch('clients')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, name?: string | null, email?: string | null, phone?: string | null, address?: string | null }>
@@ -140,7 +141,7 @@ export default function Clientes() {
       try {
         if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const res = await fetch('/api/clients', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
+        const res = await apiFetch('clients', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
           if (!res.ok) throw new Error('update failed')
         }
         setClientes(prev => prev.map(c => c.id === editingId ? { ...c, nome: form.nome, endereco: form.endereco, telefone: form.telefone, email: form.email } : c))
@@ -150,7 +151,7 @@ export default function Clientes() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const res = await fetch('/api/clients', { method: 'POST', headers, body: JSON.stringify(payload) })
+        const res = await apiFetch('clients', { method: 'POST', headers, body: JSON.stringify(payload) })
         let serverId: string | number | undefined
         if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
         const id = Math.max(0, ...clientes.map(c => c.id)) + 1
@@ -167,7 +168,7 @@ export default function Clientes() {
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        await fetch('/api/clients', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
+        await apiFetch('clients', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
       }
       setClientes(prev => prev.filter(c => c.id !== id))
       toast({ title: 'Cliente removido' })

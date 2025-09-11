@@ -9,6 +9,7 @@ import autoTable from 'jspdf-autotable'
 import { getCompany, loadImageData } from '@/lib/company'
 import { downloadXlsx } from '@/lib/utils'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { apiFetch } from '@/lib/api'
 
 type OrdemServico = {
   id: number
@@ -34,7 +35,7 @@ export default function OrdensServico() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/orders")
+        const res = await apiFetch('orders')
         if (!res.ok) return
         const json = await res.json()
         const rows = (json?.data || []) as Array<{
@@ -70,9 +71,9 @@ export default function OrdensServico() {
     (async () => {
       try {
         const [rp, rs, rc] = await Promise.all([
-          fetch('/api/products'),
-          fetch('/api/services'),
-          fetch('/api/clients'),
+          apiFetch('products'),
+          apiFetch('services'),
+          apiFetch('clients'),
         ])
         if (rp.ok) {
           const j: { data?: Array<{ id: string | number; name: string; price?: number | null }> } = await rp.json();
@@ -121,7 +122,7 @@ export default function OrdensServico() {
       doc.text(`#${String(o.id).padStart(4, '0')} â€¢ ${o.cliente} â€¢ ${o.status} â€¢ R$ ${o.total.toFixed(2)}`.slice(0, 120), margin, y)
       y += 10
       try {
-        const r = await fetch(`/api/order-items?order_id=${encodeURIComponent(String(o.id))}`)
+        const r = await apiFetch(`order-items?order_id=${encodeURIComponent(String(o.id))}`)
         const j: { data?: Array<{ product_id: string|number|null; service_id: string|number|null; product_name: string|null; service_name: string|null; quantity: number; unit_price: number; total_price: number }> } = await r.json()
         const items = (j.data || []).map(it => ({
           tipo: it.product_id ? 'Produto' : 'ServiÃ§o',
@@ -175,7 +176,7 @@ export default function OrdensServico() {
   async function criarOS() {
     try {
       const headers: Record<string, string> = { "content-type": "application/json" }
-      const res = await fetch("/api/orders", {
+      const res = await apiFetch('orders', {
         method: "POST",
         headers,
         body: JSON.stringify({ client_id: clienteSel ? Number(clienteSel) : null, description: novaDesc || null }),
@@ -189,7 +190,7 @@ export default function OrdensServico() {
       // anexar imagens (se houver)
       for (const img of images) {
         try {
-          await fetch('/api/order-attachments', {
+          await apiFetch('order-attachments', {
             method: 'POST',
             headers,
             body: JSON.stringify({ order_id: orderId, content_type: img.type, data_base64: img.dataUrl })
@@ -210,9 +211,9 @@ export default function OrdensServico() {
           quantity: it.quantidade,
           unit_price: it.unitario,
         }
-        await fetch('/api/order-items', { method: 'POST', headers, body: JSON.stringify(payload) })
+        await apiFetch('order-items', { method: 'POST', headers, body: JSON.stringify(payload) })
       }
-      await fetch('/api/orders', { method: 'PATCH', headers, body: JSON.stringify({ id: orderId, action: 'recalc' }) })
+      await apiFetch('orders', { method: 'PATCH', headers, body: JSON.stringify({ id: orderId, action: 'recalc' }) })
 
       const totalLocal = itens.reduce((acc, i) => acc + i.quantidade * i.unitario, 0)
       const clienteNome = (() => { const c = clientes.find(c => String(c.id) === String(clienteSel)); return c?.name || 'Novo Cliente' })()
@@ -429,7 +430,7 @@ function AnexosViewer({ orderId }: { orderId: string | number }) {
     (async () => {
       setLoading(true)
       try {
-        const r = await fetch('/api/order-attachments?order_id=' + encodeURIComponent(String(orderId)))
+        const r = await apiFetch('order-attachments?order_id=' + encodeURIComponent(String(orderId)))
         if (r.ok) {
           const j = await r.json()
           setItems(j?.data || [])

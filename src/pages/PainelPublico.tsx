@@ -9,6 +9,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { getCompany, loadImageData } from '@/lib/company'
 import { downloadXlsx } from '@/lib/utils'
+import { apiFetch } from '@/lib/api'
 
 interface OrdemServico {
   id: number
@@ -29,7 +30,7 @@ export default function PainelPublico() {
     if (!searchTerm.trim()) return
     setLoading(true)
     try {
-      const res = await fetch('/api/search-orders?q=' + encodeURIComponent(searchTerm))
+      const res = await apiFetch('search-orders?q=' + encodeURIComponent(searchTerm))
       if (res.ok) {
         const json = await res.json()
         const data = (json?.data || []) as OrdemServico[]

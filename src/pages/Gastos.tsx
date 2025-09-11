@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { apiFetch } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,7 +36,7 @@ export default function Gastos() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/expenses')
+        const res = await apiFetch('expenses')
         if (!res.ok) return
         const json = await res.json()
         const data = (json?.data || []) as Array<{ id: string | number, description: string, category: string, expense_date?: string | null, value?: number | null }>
@@ -82,7 +83,7 @@ export default function Gastos() {
       try {
         if (serverId) {
           const headers: Record<string, string> = { 'content-type': 'application/json' }
-          const res = await fetch('/api/expenses', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
+          const res = await apiFetch('expenses', { method: 'PUT', headers, body: JSON.stringify({ id: serverId, ...payload }) })
           if (!res.ok) throw new Error('update failed')
         }
         setGastos(prev => prev.map(g => g.id === editingId ? { ...g, descricao: form.descricao, categoria: form.categoria, valor: payload.value, data: payload.expense_date ?? g.data } : g))
@@ -92,7 +93,7 @@ export default function Gastos() {
     } else {
       try {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        const res = await fetch('/api/expenses', { method: 'POST', headers, body: JSON.stringify(payload) })
+        const res = await apiFetch('expenses', { method: 'POST', headers, body: JSON.stringify(payload) })
         let serverId: string | number | undefined
         if (res.ok) { const json = await res.json(); serverId = json?.data?.id }
         const id = Math.max(0, ...gastos.map(g => g.id)) + 1
@@ -109,7 +110,7 @@ export default function Gastos() {
     try {
       if (serverId) {
         const headers: Record<string, string> = { 'content-type': 'application/json' }
-        await fetch('/api/expenses', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
+        await apiFetch('expenses', { method: 'DELETE', headers, body: JSON.stringify({ id: serverId }) })
       }
       setGastos(prev => prev.filter(g => g.id !== id))
       toast({ title: 'Gasto removido' })
