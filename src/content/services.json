@@ -1,0 +1,39 @@
+[
+  {
+    "id": "websites",
+    "icon": "Globe",
+    "title": "Sites e Landing Pages",
+    "description": "Páginas rápidas, responsivas e prontas para ranquear.",
+    "deliverables": [
+      "SEO técnico básico",
+      "Performance otimizada",
+      "Integração com Analytics"
+    ],
+    "href": "#contato"
+  },
+  {
+    "id": "ecommerce",
+    "icon": "ShoppingCart",
+    "title": "E‑commerce",
+    "description": "Lojas com foco em conversão e experiência.",
+    "deliverables": [
+      "Checkout otimizado",
+      "Catálogo e promoções",
+      "Relatórios e integrações"
+    ],
+    "href": "#contato"
+  },
+  {
+    "id": "saas",
+    "icon": "Server",
+    "title": "SaaS e Sistemas",
+    "description": "Aplicações web escaláveis sob medida.",
+    "deliverables": [
+      "Arquitetura moderna",
+      "Autenticação e RBAC",
+      "Observabilidade básica"
+    ],
+    "href": "#contato"
+  }
+]
+

@@ -1,0 +1,21 @@
+[
+  {
+    "name": "Carla Souza",
+    "role": "CMO, Loja Nova",
+    "avatar": "/avatar-carla.jpg",
+    "quote": "O time entregou rápido e com qualidade. Nossos formulários finalmente geram leads qualificados."
+  },
+  {
+    "name": "Pedro Lima",
+    "role": "CEO, AgroTech",
+    "avatar": "/avatar-pedro.jpg",
+    "quote": "Migramos o site e ganhamos velocidade e posições no Google. Recomendo."
+  },
+  {
+    "name": "Ana Ribeiro",
+    "role": "COO, EduMais",
+    "avatar": "/avatar-ana.jpg",
+    "quote": "O novo painel reduziu o tempo de operação. Suporte excelente."
+  }
+]
+

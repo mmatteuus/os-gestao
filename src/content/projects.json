@@ -1,0 +1,27 @@
+[
+  {
+    "id": "case-gestao",
+    "cover": "/cover-gestao.jpg",
+    "title": "Sistema de Gestão",
+    "tags": ["SaaS", "Dashboard"],
+    "summary": "Redução de 70% no tempo de processamento com automações.",
+    "liveUrl": "#",
+    "problem": "Processos manuais e pouco visíveis.",
+    "solution": "Arquitetura reativa com painéis e automações.",
+    "result": "+70% eficiência, -30% de erros",
+    "stack": ["React", "Node", "Postgres"]
+  },
+  {
+    "id": "case-ecommerce",
+    "cover": "/cover-ecommerce.jpg",
+    "title": "E‑commerce",
+    "tags": ["E‑commerce", "SEO"],
+    "summary": "Aumento de 35% na taxa de conversão.",
+    "liveUrl": "#",
+    "problem": "Baixa conversão e alta fricção no checkout.",
+    "solution": "Checkout enxuto, otimizações de UX e SEO.",
+    "result": "+35% conversão",
+    "stack": ["React", "Stripe", "Next"]
+  }
+]
+
