@@ -1,0 +1,344 @@
+[
+  {
+    "nome": "Consulta IPTU por CPF/CNPJ",
+    "slug": "iptu-consulta-documento",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/iptu/consulta"
+  },
+  {
+    "nome": "Débitos IPTU por Inscrição Imobiliária",
+    "slug": "iptu-debitos-inscricao",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/iptu/debitos"
+  },
+  {
+    "nome": "Simular Parcelamento IPTU",
+    "slug": "iptu-parcelamento",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/iptu/parcelamento"
+  },
+  {
+    "nome": "Emitir Guia IPTU",
+    "slug": "iptu-emissao",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/iptu/emissao"
+  },
+  {
+    "nome": "Guia Taxa de Lixo",
+    "slug": "taxa-lixo",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/taxa-lixo"
+  },
+  {
+    "nome": "Emitir Certidão Negativa",
+    "slug": "certidao-negativa-emitir",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/certidao-negativa"
+  },
+  {
+    "nome": "Validar Certidão Negativa",
+    "slug": "certidao-negativa-validar",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/certidao-negativa/validar"
+  },
+  {
+    "nome": "Emitir Guia de Alvará",
+    "slug": "alvara-emissao",
+    "publico": ["Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/alvara"
+  },
+  {
+    "nome": "Validar Cartão de Alvará",
+    "slug": "alvara-validar",
+    "publico": ["Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/alvara/validar"
+  },
+  {
+    "nome": "Emitir NFS-e",
+    "slug": "nfse-emissao",
+    "publico": ["Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://araguainato.webiss.com.br/"
+  },
+  {
+    "nome": "Validar NFS-e",
+    "slug": "nfse-validar",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://araguainato.webiss.com.br/validator"
+  },
+  {
+    "nome": "Consultar Processos e Protocolos",
+    "slug": "processos-consulta",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/processos"
+  },
+  {
+    "nome": "Agendamento Secretaria da Fazenda",
+    "slug": "agendamento-fazenda",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/agendamento-fazenda"
+  },
+  {
+    "nome": "Contra-cheque Servidor",
+    "slug": "contra-cheque",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/contra-cheque"
+  },
+  {
+    "nome": "Contra-cheque IMPAR",
+    "slug": "contra-cheque-impar",
+    "publico": ["Servidor"],
+    "secretaria": "Previdência",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://impar.selfcloud.com.br/"
+  },
+  {
+    "nome": "Consignações em Folha",
+    "slug": "consignacoes",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://saec.consiglog.com.br/"
+  },
+  {
+    "nome": "Protocolo do Servidor",
+    "slug": "protocolo-servidor",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/protocolo"
+  },
+  {
+    "nome": "Requerimento de Desconto IPTU",
+    "slug": "iptu-desconto",
+    "publico": ["Cidadão"],
+    "secretaria": "Fazenda",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/iptu/desconto"
+  },
+  {
+    "nome": "Crédito Educativo",
+    "slug": "credito-educativo",
+    "publico": ["Cidadão"],
+    "secretaria": "Educação",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/credito-educativo"
+  },
+  {
+    "nome": "Formulários RH - Licença Prêmio",
+    "slug": "licenca-premio",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/licenca-premio"
+  },
+  {
+    "nome": "Formulários RH - Licença para Férias",
+    "slug": "licenca-ferias",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/licenca-ferias"
+  },
+  {
+    "nome": "Formulários RH - Licença Aperfeiçoamento",
+    "slug": "licenca-aperfeicoamento",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/licenca-aperfeicoamento"
+  },
+  {
+    "nome": "Requerimentos Diversos RH",
+    "slug": "requerimentos-diversos",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/requerimentos-diversos"
+  },
+  {
+    "nome": "Declaração de Acumulação de Cargos",
+    "slug": "declaracao-cargos",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/declaracao-cargos"
+  },
+  {
+    "nome": "Declaração de Bens",
+    "slug": "declaracao-bens",
+    "publico": ["Servidor"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servidor/declaracao-bens"
+  },
+  {
+    "nome": "VTN - Valores de Terra Nua",
+    "slug": "vtn",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Meio Ambiente",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/vtn"
+  },
+  {
+    "nome": "Código de Posturas",
+    "slug": "codigo-posturas",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/codigo-posturas"
+  },
+  {
+    "nome": "Código de Edificações",
+    "slug": "codigo-edificacoes",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Infraestrutura",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/codigo-edificacoes"
+  },
+  {
+    "nome": "Leis e Decretos",
+    "slug": "leis-decretos",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Administração",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/leis-decretos"
+  },
+  {
+    "nome": "Plano de Arborização Urbana",
+    "slug": "plano-arborizacao",
+    "publico": ["Cidadão"],
+    "secretaria": "Meio Ambiente",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/arborizacao"
+  },
+  {
+    "nome": "Gestão de Resíduos Sólidos",
+    "slug": "gestao-residuos",
+    "publico": ["Cidadão"],
+    "secretaria": "Meio Ambiente",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/gestao-residuos"
+  },
+  {
+    "nome": "Minuta PMAE",
+    "slug": "pmae",
+    "publico": ["Cidadão"],
+    "secretaria": "Educação",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/pmae"
+  },
+  {
+    "nome": "Estudos de Medidores de Velocidade",
+    "slug": "medidores-estudos",
+    "publico": ["Cidadão"],
+    "secretaria": "Trânsito",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/medidores/estudos"
+  },
+  {
+    "nome": "Endereços de Medidores de Velocidade",
+    "slug": "medidores-enderecos",
+    "publico": ["Cidadão"],
+    "secretaria": "Trânsito",
+    "tipo": "interno",
+    "status": "integrado",
+    "rota": "/servicos/medidores/enderecos"
+  },
+  {
+    "nome": "Transparência Municipal",
+    "slug": "transparencia",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Controladoria",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://transparencia.araguaina.to.gov.br/"
+  },
+  {
+    "nome": "Diário Oficial",
+    "slug": "diario-oficial",
+    "publico": ["Cidadão", "Empresa"],
+    "secretaria": "Administração",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://diariooficial.araguaina.to.gov.br/"
+  },
+  {
+    "nome": "Ouvidoria e e-SIC",
+    "slug": "ouvidoria",
+    "publico": ["Cidadão"],
+    "secretaria": "Controladoria",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://araguaina.1doc.com.br/"
+  },
+  {
+    "nome": "Infrações de Trânsito",
+    "slug": "infracoes-transito",
+    "publico": ["Cidadão"],
+    "secretaria": "Trânsito",
+    "tipo": "externo",
+    "status": "link",
+    "url": "https://detran.to.gov.br/"
+  }
+]
