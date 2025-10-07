@@ -7,8 +7,12 @@ All colors MUST be HSL.
 */
 
 @layer base {
-  html { scroll-behavior: smooth; }
+  html { 
+    scroll-behavior: smooth; 
+    font-size: calc(16px * var(--font-scale, 1));
+  }
   :root {
+    --font-scale: 1;
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
 
@@ -127,6 +131,86 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 221 83% 60%;
     --sidebar-ring: 221 83% 53%;
+  }
+
+  .high-contrast {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 221 100% 32%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 221 100% 26%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 90%;
+    --muted-foreground: 0 0% 0%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 100% 35%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 90% 28%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 100% 36%;
+    --warning-foreground: 0 0% 0%;
+    --border: 0 0% 0%;
+    --input: 0 0% 0%;
+    --ring: 0 0% 0%;
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(221 100% 26%));
+    --gradient-success: linear-gradient(135deg, hsl(var(--success)), hsl(142 90% 24%));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(0 0% 92%));
+    --shadow-card: 0 0 0 2px hsl(0 0% 0%);
+    --shadow-elevated: 0 0 0 3px hsl(0 0% 0%);
+    --sidebar-background: 0 0% 0%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 0 0% 100%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 0 0% 100%;
+    --sidebar-accent-foreground: 0 0% 0%;
+    --sidebar-border: 0 0% 100%;
+    --sidebar-ring: 0 0% 0%;
+  }
+
+  .dark.high-contrast {
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 12%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 60 100% 50%;
+    --primary-foreground: 0 0% 0%;
+    --primary-hover: 60 100% 60%;
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 100%;
+    --accent: 0 0% 20%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 100% 60%;
+    --destructive-foreground: 0 0% 0%;
+    --success: 142 100% 45%;
+    --success-foreground: 0 0% 0%;
+    --warning: 38 100% 60%;
+    --warning-foreground: 0 0% 0%;
+    --border: 0 0% 100%;
+    --input: 0 0% 100%;
+    --ring: 60 100% 50%;
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(60 100% 60%));
+    --gradient-success: linear-gradient(135deg, hsl(var(--success)), hsl(142 100% 55%));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 10%), hsl(0 0% 0%));
+    --shadow-card: 0 0 0 2px hsl(0 0% 100%);
+    --shadow-elevated: 0 0 0 3px hsl(0 0% 100%);
+    --sidebar-background: 0 0% 0%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 60 100% 50%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 60 100% 50%;
+    --sidebar-accent-foreground: 0 0% 0%;
+    --sidebar-border: 0 0% 100%;
+    --sidebar-ring: 0 0% 100%;
   }
 }
 

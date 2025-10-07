@@ -1,6 +1,7 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "./AppSidebar"
 import { ThemeToggle } from "./ThemeToggle"
+import { AccessibilityControls } from "./AccessibilityControls"
 import { Bell, Search, LogOut, Crown, Globe, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -40,7 +41,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               </div>
             </div>
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap justify-end">
               {user?.role === 'master' ? (
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" className="gap-1">
@@ -87,6 +88,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 + Nova OS
               </Button>
               
+              <AccessibilityControls />
               <ThemeToggle />
               
               <div className="flex items-center gap-2">

@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { test, expect, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import PainelPublico from '../pages/PainelPublico'
+import { AccessibilityProvider } from '../contexts/AccessibilityContext'
 
 const mockFetchData = {
   data: [
@@ -27,12 +28,14 @@ vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
 
 test('PainelPublico returns mock results for a search term', async () => {
   render(
-    <MemoryRouter>
-      <PainelPublico />
-    </MemoryRouter>
+    <AccessibilityProvider>
+      <MemoryRouter>
+        <PainelPublico />
+      </MemoryRouter>
+    </AccessibilityProvider>
   )
 
-  const input = screen.getByPlaceholderText(/Ex: 123 ou 'Manuten/i)
+  const input = screen.getByPlaceholderText(/Pesquise por nome/i)
   const button = screen.getByRole('button', { name: /buscar/i })
 
   fireEvent.change(input, { target: { value: 'Desenvolvimento' } })

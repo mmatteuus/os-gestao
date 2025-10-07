@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
+import { AccessibilityControls } from '@/components/layout/AccessibilityControls'
 import { Search, ArrowLeft, Calendar, User, FileText, Download } from 'lucide-react'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
@@ -130,14 +131,17 @@ export default function PainelPublico() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card/50 backdrop-blur-sm">
-        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+        <div className="container mx-auto px-6 py-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" onClick={() => (window.location.href = '/landing')} className="gap-2">
               <ArrowLeft className="w-4 h-4" /> Voltar
             </Button>
             <h1 className="text-xl font-semibold">Pesquisa PÃºblica de Ordens de ServiÃ§o</h1>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <AccessibilityControls />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 

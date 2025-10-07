@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
+import { AccessibilityControls } from "@/components/layout/AccessibilityControls"
 import { 
   Code, 
   Smartphone, 
@@ -85,7 +86,7 @@ export default function LandingPage() {
             <a href="#contato" className="hover:text-primary transition-colors">Contato</a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap justify-end">
             <Button
               variant="outline"
               size="sm" 
@@ -105,7 +106,7 @@ export default function LandingPage() {
               <Monitor className="w-4 h-4" />
               Gestão
             </Button>
-            
+            <AccessibilityControls />
             <ThemeToggle />
           </div>
         </div>
