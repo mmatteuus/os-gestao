@@ -1,87 +1,132 @@
-# Sistema de Gestão Empresarial
+# OS Gestão
 
-Aplicação web para controlar clientes, produtos, serviços e ordens de serviço.
+Sistema web para administrar clientes, serviços, produtos, prestadores, despesas e ordens de serviço em uma única interface.
+
+O projeto combina um frontend responsivo em React com funções serverless e banco PostgreSQL, incluindo relatórios, painel operacional e rotinas de teste.
+
+## Funcionalidades
+
+- dashboard com indicadores da operação;
+- cadastro e gerenciamento de clientes;
+- catálogo de produtos e serviços;
+- controle de prestadores e colaboradores;
+- criação e acompanhamento de ordens de serviço;
+- registro e acompanhamento de gastos;
+- configurações da empresa;
+- painel público de acompanhamento;
+- relatórios com exportação em PDF;
+- telas de login e proteção de rotas;
+- migrações e saneamento do banco por scripts.
 
 ## Tecnologias
 
-- Vite + React + TypeScript
-- Tailwind CSS (shadcn-ui)
-- Netlify Functions (Node 20)
-- Banco: Postgres (Neon)
+### Frontend
 
-## Desenvolvimento
+- React 18
+- TypeScript
+- Vite
+- React Router
+- TanStack Query
+- Tailwind CSS e componentes Radix UI
+- React Hook Form e Zod
+- Recharts
 
-### Pré‑requisitos
-- Node.js e npm instalados
+### Backend e dados
 
-### Instalação
+- Netlify Functions
+- Node.js
+- PostgreSQL/Neon
+- Supabase
+- autenticação baseada em sessão/JWT
+
+### Qualidade
+
+- ESLint
+- Vitest
+- Testing Library
+- Jest para funções serverless
+- Playwright para testes de interface
+
+## Executando localmente
+
 ```bash
+git clone https://github.com/mmatteuus/os-gestao.git
+cd os-gestao
 npm install
-```
-
-### Ambiente de desenvolvimento
-Opções:
-```bash
-# Vite
+cp .env.example .env.local
 npm run dev
-
-# Vite + túnel público Cloudflare (Quick Tunnel)
-npm run dev:public:cf
-
-# Netlify Dev (frontend + functions locais) com túnel público
-npm run dev:public:cf:netlify
 ```
 
-### Variáveis de ambiente
-Crie um arquivo `.env.local` na raiz do projeto (use `.env.example` como base):
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+A aplicação ficará disponível no endereço informado pelo Vite.
 
-No Netlify (produção/preview), configure:
-- `DATABASE_URL` (Neon – use a URL com pooler)
-- `API_ROUTE_KEY` (opcional; protege as rotas da API via header X-API-Key)
-- `ENFORCE_API_ROUTE_KEY=true` (para exigir a chave em todas as rotas)
+Para executar frontend e funções Netlify localmente:
 
-Observações:
-- O cliente não usa mais `VITE_API_ROUTE_KEY` (removido). Chaves de rota devem viver apenas no servidor.
-- Não versione `.env.local` com chaves reais.
+```bash
+npm run dev:netlify
+```
 
-## Autenticação (server-side)
-As rotas de API podem ser protegidas via `API_ROUTE_KEY`. Para autenticação de usuários, sugere‑se um fluxo server‑side com sessão/JWT + cookies HttpOnly.
+## Variáveis de ambiente
 
-Fluxo recomendado (resumo):
-- `netlify/functions/auth-login.ts` (POST): valida credenciais, emite JWT e seta cookie `session`.
-- `netlify/functions/auth-logout.ts` (POST): expira o cookie de sessão.
-- `netlify/functions/_session.ts`: valida cookie e expõe `user` aos handlers.
+Use `.env.example` como referência. Não versione arquivos com valores reais.
 
-## Banco de dados (Neon)
+Frontend:
 
-Testar conexão (não altera dados):
+```env
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+```
+
+Backend/Netlify:
+
+```env
+DATABASE_URL=
+API_ROUTE_KEY=
+ENFORCE_API_ROUTE_KEY=true
+```
+
+`DATABASE_URL` e chaves privadas devem existir somente no ambiente do servidor.
+
+## Banco de dados
+
+Verificar a conexão:
+
 ```bash
 DATABASE_URL="postgresql://..." node scripts/check-neon.mjs
 ```
 
-Aplicar migrações (cria tabelas se não existirem):
+Aplicar migrações:
+
 ```bash
-DATABASE_URL="postgresql://...-pooler.../neondb?sslmode=require&channel_binding=require" npm run db:migrate
+DATABASE_URL="postgresql://..." npm run db:migrate
 ```
 
-## Relatórios (PDF)
-- Na tela Relatórios, o botão Exportar PDF gera um arquivo com cabeçalho, descrição e tabela de resumo via jsPDF + autoTable.
+## Testes e qualidade
 
-## Testes
 ```bash
-npm run test       # ambiente interativo
-npm run test:run   # execução única (CI)
-```
-
-## Build
-```bash
+npm run lint
+npm run test:run
+npm run test:functions
 npm run build
 ```
 
-## Notas
-- `netlify/functions/_auth.ts` centraliza a checagem de `API_ROUTE_KEY` e respeita `ENFORCE_API_ROUTE_KEY`.
-- O link de navegação "Colaboradores" aponta para `/prestadores`.
- 
-_Nota de deploy_: este arquivo foi atualizado para disparar um novo build no Netlify.
+Os testes E2E podem ser executados com a configuração presente em `playwright.config.ts`.
+
+## Túnel público opcional
+
+Os comandos `dev:public:cf` e `dev:public:cf:netlify` utilizam o executável `cloudflared` instalado no sistema e disponível no `PATH`. O binário não é armazenado no repositório.
+
+## Estrutura principal
+
+```text
+src/pages/             módulos e telas da aplicação
+src/components/        componentes reutilizáveis
+src/integrations/      integrações do frontend
+netlify/functions/     endpoints serverless
+db/ e supabase/        esquema e migrações
+scripts/               operações auxiliares do banco
+tests/                 testes automatizados
+```
+
+---
+
+Projeto de portfólio desenvolvido por Mateus Ferreira Lopes.
